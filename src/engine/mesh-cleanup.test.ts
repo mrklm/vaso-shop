@@ -55,14 +55,7 @@ function buildOpenBottomPrismWithTopCap(outer: Vector2[], holes: Vector2[][]): M
 describe("mesh cleanup", () => {
   it("counts disconnected mesh components", () => {
     const mesh: MeshData = {
-      vertices: new Float32Array([
-        0, 0, 0,
-        1, 0, 0,
-        0, 1, 0,
-        10, 0, 0,
-        11, 0, 0,
-        10, 1, 0,
-      ]),
+      vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0, 0, 11, 0, 0, 10, 1, 0]),
       indices: new Uint32Array([0, 1, 2, 3, 4, 5]),
     };
 
@@ -72,19 +65,9 @@ describe("mesh cleanup", () => {
   it("keeps only the largest connected component", () => {
     const mesh: MeshData = {
       vertices: new Float32Array([
-        0, 0, 0,
-        1, 0, 0,
-        1, 1, 0,
-        0, 1, 0,
-        10, 0, 0,
-        11, 0, 0,
-        10, 1, 0,
+        0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 10, 0, 0, 11, 0, 0, 10, 1, 0,
       ]),
-      indices: new Uint32Array([
-        0, 1, 2,
-        0, 2, 3,
-        4, 5, 6,
-      ]),
+      indices: new Uint32Array([0, 1, 2, 0, 2, 3, 4, 5, 6]),
     };
 
     const cleaned = retainLargestConnectedMeshComponent(mesh);
@@ -97,19 +80,9 @@ describe("mesh cleanup", () => {
   it("removes fragments that only touch the main mesh at a single vertex", () => {
     const mesh: MeshData = {
       vertices: new Float32Array([
-        0, 0, 0,
-        1, 0, 0,
-        1, 1, 0,
-        0, 1, 0,
-        1, 1, 0,
-        1.2, 1, 0.2,
-        1, 1.2, 0.2,
+        0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1.2, 1, 0.2, 1, 1.2, 0.2,
       ]),
-      indices: new Uint32Array([
-        0, 1, 2,
-        0, 2, 3,
-        4, 5, 6,
-      ]),
+      indices: new Uint32Array([0, 1, 2, 0, 2, 3, 4, 5, 6]),
     };
 
     expect(countConnectedMeshComponents(mesh)).toBe(1);
@@ -124,40 +97,12 @@ describe("mesh cleanup", () => {
   it("preserves inner holes when sealing a planar annulus boundary", () => {
     const mesh: MeshData = {
       vertices: new Float32Array([
-        -5, -5, 0,
-        5, -5, 0,
-        5, 5, 0,
-        -5, 5, 0,
-        -5, -5, 1,
-        5, -5, 1,
-        5, 5, 1,
-        -5, 5, 1,
-        -2, -2, 0,
-        -2, 2, 0,
-        2, 2, 0,
-        2, -2, 0,
-        -2, -2, 1,
-        -2, 2, 1,
-        2, 2, 1,
-        2, -2, 1,
+        -5, -5, 0, 5, -5, 0, 5, 5, 0, -5, 5, 0, -5, -5, 1, 5, -5, 1, 5, 5, 1, -5, 5, 1, -2, -2, 0,
+        -2, 2, 0, 2, 2, 0, 2, -2, 0, -2, -2, 1, -2, 2, 1, 2, 2, 1, 2, -2, 1,
       ]),
       indices: new Uint32Array([
-        0, 1, 4,
-        1, 5, 4,
-        1, 2, 5,
-        2, 6, 5,
-        2, 3, 6,
-        3, 7, 6,
-        3, 0, 7,
-        0, 4, 7,
-        8, 12, 9,
-        9, 12, 13,
-        9, 13, 10,
-        10, 13, 14,
-        10, 14, 11,
-        11, 14, 15,
-        11, 15, 8,
-        8, 15, 12,
+        0, 1, 4, 1, 5, 4, 1, 2, 5, 2, 6, 5, 2, 3, 6, 3, 7, 6, 3, 0, 7, 0, 4, 7, 8, 12, 9, 9, 12, 13,
+        9, 13, 10, 10, 13, 14, 10, 14, 11, 11, 14, 15, 11, 15, 8, 8, 15, 12,
       ]),
     };
 
@@ -170,31 +115,12 @@ describe("mesh cleanup", () => {
 
   it("detects when a mesh is still geometrically different from the base mesh", () => {
     const baseMesh: MeshData = {
-      vertices: new Float32Array([
-        0, 0, 0,
-        1, 0, 0,
-        1, 1, 0,
-        0, 1, 0,
-      ]),
-      indices: new Uint32Array([
-        0, 1, 2,
-        0, 2, 3,
-      ]),
+      vertices: new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]),
+      indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
     };
     const engravedLikeMesh: MeshData = {
-      vertices: new Float32Array([
-        0, 0, 0,
-        1, 0, 0,
-        1, 1, 0,
-        0, 1, 0,
-        0.5, 0.5, -0.2,
-      ]),
-      indices: new Uint32Array([
-        0, 1, 4,
-        1, 2, 4,
-        2, 3, 4,
-        3, 0, 4,
-      ]),
+      vertices: new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0.5, 0.5, -0.2]),
+      indices: new Uint32Array([0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]),
     };
 
     const difference = getMeshDifferenceDiagnostics(baseMesh, engravedLikeMesh);
@@ -216,12 +142,7 @@ describe("mesh cleanup", () => {
       new Vector2(-28, -7.72),
       new Vector2(-32, -14.65),
     ];
-    const hole = [
-      new Vector2(-6, -6),
-      new Vector2(10, -6),
-      new Vector2(10, 6),
-      new Vector2(-6, 6),
-    ];
+    const hole = [new Vector2(-6, -6), new Vector2(10, -6), new Vector2(10, 6), new Vector2(-6, 6)];
     const mesh = buildOpenBottomPrismWithTopCap(outer, [hole]);
 
     resetPipelineTrace();
@@ -265,7 +186,9 @@ describe("mesh cleanup", () => {
     sealPlanarBoundaryLoopAtZ(mesh, 0, 5e-4);
     const trace = getPipelineTraceEntries().join(" | ");
 
-    expect(trace).toContain("outer sourceVertices=96,outerSanitizedVertices=96,outerUsedVertices=96");
+    expect(trace).toContain(
+      "outer sourceVertices=96,outerSanitizedVertices=96,outerUsedVertices=96",
+    );
     expect(trace).not.toContain("fanTriangles=6");
   });
 

@@ -2624,7 +2624,6 @@ class VasoAdminApp(tk.Tk):
         parsed_url = urllib_parse.urlsplit(api_url)
         query_params = urllib_parse.parse_qsl(parsed_url.query, keep_blank_values=True)
         filtered_params = [(key, value) for key, value in query_params if key != "token"]
-        filtered_params.append(("token", api_token))
         request_url = urllib_parse.urlunsplit(
             (
                 parsed_url.scheme,
@@ -2744,7 +2743,6 @@ class VasoAdminApp(tk.Tk):
         parsed_url = urllib_parse.urlsplit(base_url)
         query_params = urllib_parse.parse_qsl(parsed_url.query, keep_blank_values=True)
         filtered_params = [(key, value) for key, value in query_params if key != "token"]
-        filtered_params.append(("token", api_token))
         request_url = urllib_parse.urlunsplit(
             (
                 parsed_url.scheme,

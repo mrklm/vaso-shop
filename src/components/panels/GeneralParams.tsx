@@ -19,7 +19,8 @@ export function GeneralParams() {
   const { printerProfiles, activePrinterProfile, enforcePrinterVolume } = useUIStore();
   const p = store.params;
   const [seedInput, setSeedInput] = useState(String(store.seed));
-  const activePrinter = printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
+  const activePrinter =
+    printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
   const maxPrintableHeight = enforcePrinterVolume ? (activePrinter?.height ?? 500) : 500;
 
   useEffect(() => {

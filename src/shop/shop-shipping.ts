@@ -4,12 +4,13 @@ import type {
   ShopShippingOption,
 } from "./shop-config";
 
-export type { ShopShippingModeId, ShopShippingOption, ShopShippingCountryConfig } from "./shop-config";
+export type {
+  ShopShippingModeId,
+  ShopShippingOption,
+  ShopShippingCountryConfig,
+} from "./shop-config";
 
-export function isShopShippingOptionSuspended(
-  config: ShopPublicConfig,
-  optionId: string,
-): boolean {
+export function isShopShippingOptionSuspended(config: ShopPublicConfig, optionId: string): boolean {
   if (optionId === "relay") {
     return config.shipping.suspendRelay;
   }

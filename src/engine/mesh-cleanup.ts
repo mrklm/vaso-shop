@@ -12,7 +12,10 @@ function quantize(value: number, tolerance: number): number {
   return Math.round(value / tolerance);
 }
 
-function canonicalizeVertices(mesh: MeshData, tolerance: number): {
+function canonicalizeVertices(
+  mesh: MeshData,
+  tolerance: number,
+): {
   canonicalVertexByOriginal: Uint32Array;
   canonicalPositions: number[];
 } {
@@ -48,17 +51,13 @@ function pointInPolygon(point: Vector2, polygon: Vector2[]): boolean {
     const yj = polygon[j].y;
     const intersects =
       yi > point.y !== yj > point.y &&
-      point.x < ((xj - xi) * (point.y - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+      point.x < ((xj - xi) * (point.y - yi)) / (yj - yi || Number.EPSILON) + xi;
     if (intersects) inside = !inside;
   }
   return inside;
 }
 
-function planarDistanceSquared(
-  a: number,
-  b: number,
-  canonicalPositions: number[],
-): number {
+function planarDistanceSquared(a: number, b: number, canonicalPositions: number[]): number {
   const dx = canonicalPositions[a * 3] - canonicalPositions[b * 3];
   const dy = canonicalPositions[a * 3 + 1] - canonicalPositions[b * 3 + 1];
   return dx * dx + dy * dy;
@@ -111,8 +110,11 @@ function sanitizePlanarLoop(
 
   if (
     deduplicated.length >= 2 &&
-    planarDistanceSquared(deduplicated[0], deduplicated[deduplicated.length - 1], canonicalPositions) <=
-      squaredTolerance
+    planarDistanceSquared(
+      deduplicated[0],
+      deduplicated[deduplicated.length - 1],
+      canonicalPositions,
+    ) <= squaredTolerance
   ) {
     deduplicated.pop();
   }
@@ -128,7 +130,9 @@ function sanitizePlanarLoop(
       const previous = deduplicated[(index + deduplicated.length - 1) % deduplicated.length];
       const current = deduplicated[index];
       const next = deduplicated[(index + 1) % deduplicated.length];
-      if (!isColinearLoopIntermediateVertex(previous, current, next, canonicalPositions, tolerance)) {
+      if (
+        !isColinearLoopIntermediateVertex(previous, current, next, canonicalPositions, tolerance)
+      ) {
         continue;
       }
 
@@ -179,7 +183,10 @@ function isMicroPlanarHole(contour: Vector2[], signedArea: number): boolean {
 
   const width = maxX - minX;
   const height = maxY - minY;
-  return area < MIN_PLANAR_HOLE_AREA_MM2 || (width <= MAX_MICRO_HOLE_SPAN_MM && height <= MAX_MICRO_HOLE_SPAN_MM);
+  return (
+    area < MIN_PLANAR_HOLE_AREA_MM2 ||
+    (width <= MAX_MICRO_HOLE_SPAN_MM && height <= MAX_MICRO_HOLE_SPAN_MM)
+  );
 }
 
 function contourCentroid(contour: Vector2[]): Vector2 | null {
@@ -419,7 +426,10 @@ function getPlanarLoopMetrics(contour: Vector2[]): PlanarLoopMetrics {
 
 function isDegeneratePlanarContour(contour: Vector2[], tolerance: number): boolean {
   if (contour.length < 3) return true;
-  return Math.abs(ShapeUtils.area(contour)) <= Math.max(tolerance * tolerance, DEFAULT_DEGENERATE_AREA_EPSILON_MM2);
+  return (
+    Math.abs(ShapeUtils.area(contour)) <=
+    Math.max(tolerance * tolerance, DEFAULT_DEGENERATE_AREA_EPSILON_MM2)
+  );
 }
 
 function isPathologicalPlanarHole(
@@ -430,13 +440,9 @@ function isPathologicalPlanarHole(
   const simplifiedContour = sanitizePlanarContour(contour, Math.max(tolerance * 20, 0.05));
   const simplifiedVertexCount = simplifiedContour.length;
   const highlyDenseForTinyArea =
-    metrics.vertexCount >= 128 &&
-    metrics.area <= 2 &&
-    Math.max(metrics.width, metrics.height) <= 3;
+    metrics.vertexCount >= 128 && metrics.area <= 2 && Math.max(metrics.width, metrics.height) <= 3;
   const collapsedNoiseRing =
-    metrics.vertexCount >= 96 &&
-    simplifiedVertexCount <= 32 &&
-    metrics.area <= 2.5;
+    metrics.vertexCount >= 96 && simplifiedVertexCount <= 32 && metrics.area <= 2.5;
   const extremeVertexDensity =
     metrics.area > 0 &&
     metrics.vertexCount / metrics.area >= 120 &&
@@ -490,10 +496,7 @@ function getPatchEdgeDiagnostics(
   };
 }
 
-function buildContourEdgeSet(
-  outerVertexCount: number,
-  holeVertexCounts: number[],
-): Set<string> {
+function buildContourEdgeSet(outerVertexCount: number, holeVertexCounts: number[]): Set<string> {
   const contourEdges = new Set<string>();
   const rings = [outerVertexCount, ...holeVertexCounts];
   let offset = 0;
@@ -519,9 +522,15 @@ function getRawIndexedMeshDiagnostics(
     const b = indices[tri + 1];
     const c = indices[tri + 2];
     if (
-      a < 0 || b < 0 || c < 0 ||
-      a >= vertexCount || b >= vertexCount || c >= vertexCount ||
-      a === b || b === c || a === c
+      a < 0 ||
+      b < 0 ||
+      c < 0 ||
+      a >= vertexCount ||
+      b >= vertexCount ||
+      c >= vertexCount ||
+      a === b ||
+      b === c ||
+      a === c
     ) {
       continue;
     }
@@ -592,7 +601,11 @@ function makeCounterClockwiseTriangle(
   return signedArea > 0 ? [a, b, c] : [a, c, b];
 }
 
-function getTriangleOppositeVertex(triangle: IndexedTriangle, edgeA: number, edgeB: number): number | null {
+function getTriangleOppositeVertex(
+  triangle: IndexedTriangle,
+  edgeA: number,
+  edgeB: number,
+): number | null {
   for (const vertex of triangle) {
     if (vertex !== edgeA && vertex !== edgeB) return vertex;
   }
@@ -612,7 +625,11 @@ function buildTriangleEdgeOwners(triangles: IndexedTriangle[]): Map<string, numb
   return owners;
 }
 
-function countContourColinearVertices(points: Vector2[], ringVertexCounts: number[], tolerance: number): number {
+function countContourColinearVertices(
+  points: Vector2[],
+  ringVertexCounts: number[],
+  tolerance: number,
+): number {
   let offset = 0;
   let count = 0;
   const qualityEpsilon = Math.max(tolerance * 4, 1e-3);
@@ -638,7 +655,9 @@ function optimizePlanarPatchTriangulation(
 ): { triangles: IndexedTriangle[]; diagnostics: PatchTriangulationDiagnostics } {
   const optimized = triangles.map(([a, b, c]) => [a, b, c] as IndexedTriangle);
   const contourEdges = buildContourEdgeSet(ringVertexCounts[0], ringVertexCounts.slice(1));
-  const areaEpsilon = Math.sqrt(Math.max(tolerance * tolerance, DEFAULT_DEGENERATE_AREA_EPSILON_MM2));
+  const areaEpsilon = Math.sqrt(
+    Math.max(tolerance * tolerance, DEFAULT_DEGENERATE_AREA_EPSILON_MM2),
+  );
   const qualityImprovementRatio = 1.05;
   const areaImprovementRatio = 1.1;
   let flippedEdges = 0;
@@ -663,7 +682,8 @@ function optimizePlanarPatchTriangulation(
 
       const sideA = triangleSignedArea2D(points, edgeA, edgeB, oppositeA);
       const sideB = triangleSignedArea2D(points, edgeA, edgeB, oppositeB);
-      if (Math.abs(sideA) <= areaEpsilon || Math.abs(sideB) <= areaEpsilon || sideA * sideB >= 0) continue;
+      if (Math.abs(sideA) <= areaEpsilon || Math.abs(sideB) <= areaEpsilon || sideA * sideB >= 0)
+        continue;
 
       const flippedSideA = triangleSignedArea2D(points, oppositeA, oppositeB, edgeA);
       const flippedSideB = triangleSignedArea2D(points, oppositeA, oppositeB, edgeB);
@@ -675,8 +695,20 @@ function optimizePlanarPatchTriangulation(
         continue;
       }
 
-      const nextTriangleA = makeCounterClockwiseTriangle(points, oppositeA, oppositeB, edgeA, areaEpsilon);
-      const nextTriangleB = makeCounterClockwiseTriangle(points, oppositeB, oppositeA, edgeB, areaEpsilon);
+      const nextTriangleA = makeCounterClockwiseTriangle(
+        points,
+        oppositeA,
+        oppositeB,
+        edgeA,
+        areaEpsilon,
+      );
+      const nextTriangleB = makeCounterClockwiseTriangle(
+        points,
+        oppositeB,
+        oppositeA,
+        edgeB,
+        areaEpsilon,
+      );
       if (!nextTriangleA || !nextTriangleB) continue;
 
       const currentMinQuality = Math.min(
@@ -758,7 +790,9 @@ function repairPatchContourDegenerates(
   tolerance: number,
 ): { triangles: IndexedTriangle[]; repairedTriangles: number } {
   const repaired = triangles.map(([a, b, c]) => [a, b, c] as IndexedTriangle);
-  const areaEpsilon = Math.sqrt(Math.max(tolerance * tolerance, DEFAULT_DEGENERATE_AREA_EPSILON_MM2));
+  const areaEpsilon = Math.sqrt(
+    Math.max(tolerance * tolerance, DEFAULT_DEGENERATE_AREA_EPSILON_MM2),
+  );
   let repairedTriangles = 0;
 
   for (let pass = 0; pass < repaired.length; pass++) {
@@ -780,8 +814,20 @@ function repairPatchContourDegenerates(
       const opposite = getTriangleOppositeVertex(neighbor, chain.prev, chain.next);
       if (opposite === null) continue;
 
-      const replacementA = makeCounterClockwiseTriangle(points, opposite, chain.prev, chain.middle, areaEpsilon);
-      const replacementB = makeCounterClockwiseTriangle(points, opposite, chain.middle, chain.next, areaEpsilon);
+      const replacementA = makeCounterClockwiseTriangle(
+        points,
+        opposite,
+        chain.prev,
+        chain.middle,
+        areaEpsilon,
+      );
+      const replacementB = makeCounterClockwiseTriangle(
+        points,
+        opposite,
+        chain.middle,
+        chain.next,
+        areaEpsilon,
+      );
       if (!replacementA || !replacementB) continue;
 
       const currentMinArea = Math.min(
@@ -913,7 +959,10 @@ function analyzePatchRemovedTriangles(
   const qualityEpsilon = Math.max(tolerance * 4, 1e-3);
 
   return removedTriangles.map((triangle) => {
-    const vertices = triangle.indices.split(",").map((value) => Number(value.trim())).filter((value) => Number.isFinite(value));
+    const vertices = triangle.indices
+      .split(",")
+      .map((value) => Number(value.trim()))
+      .filter((value) => Number.isFinite(value));
     let centroidX = 0;
     let centroidY = 0;
     for (const vertex of vertices) {
@@ -1060,7 +1109,9 @@ export function extractSimplePlanarBoundaryLoopsAtZ(
     const componentSet = new Set(component);
     let validComponent = true;
     for (const vertex of component) {
-      const degree = (boundaryNeighbors.get(vertex) ?? []).filter((next) => componentSet.has(next)).length;
+      const degree = (boundaryNeighbors.get(vertex) ?? []).filter((next) =>
+        componentSet.has(next),
+      ).length;
       if (degree !== 2) {
         validComponent = false;
         break;
@@ -1073,7 +1124,9 @@ export function extractSimplePlanarBoundaryLoopsAtZ(
     let current = component[0];
     do {
       loop.push(current);
-      const neighbors = (boundaryNeighbors.get(current) ?? []).filter((next) => componentSet.has(next));
+      const neighbors = (boundaryNeighbors.get(current) ?? []).filter((next) =>
+        componentSet.has(next),
+      );
       const next = neighbors[0] === previous ? neighbors[1] : neighbors[0];
       previous = current;
       current = next;
@@ -1125,7 +1178,10 @@ export function describeBoundaryEdgeAnomaliesAtZ(
   }
 
   const boundaryNeighbors = new Map<number, number[]>();
-  const boundaryEdgeDetails = new Map<string, { a: number; b: number; owners: number[]; length: number }>();
+  const boundaryEdgeDetails = new Map<
+    string,
+    { a: number; b: number; owners: number[]; length: number }
+  >();
   for (const [edgeKey, owners] of edgeOwners) {
     if (owners.length !== 1) continue;
     const [aText, bText] = edgeKey.split(":");
@@ -1156,14 +1212,16 @@ export function describeBoundaryEdgeAnomaliesAtZ(
 
       const px = canonicalPositions[vertex * 3];
       const py = canonicalPositions[vertex * 3 + 1];
-      const neighborText = ranked.map(({ neighbor, detail }) => {
-        const nx = canonicalPositions[neighbor * 3];
-        const ny = canonicalPositions[neighbor * 3 + 1];
-      const triangleIndex = detail.owners[0];
-      const source = triangleIndex >= patchTriangleStartIndex ? "patch" : "mesh";
-      const classification = localNeighborSet.has(neighbor) ? "local" : "long";
-        return `(${nx.toFixed(2)},${ny.toFixed(2)}):${classification},len=${detail.length.toFixed(2)},owners=${detail.owners.length},tri=${triangleIndex},src=${source}`;
-      }).join("/");
+      const neighborText = ranked
+        .map(({ neighbor, detail }) => {
+          const nx = canonicalPositions[neighbor * 3];
+          const ny = canonicalPositions[neighbor * 3 + 1];
+          const triangleIndex = detail.owners[0];
+          const source = triangleIndex >= patchTriangleStartIndex ? "patch" : "mesh";
+          const classification = localNeighborSet.has(neighbor) ? "local" : "long";
+          return `(${nx.toFixed(2)},${ny.toFixed(2)}):${classification},len=${detail.length.toFixed(2)},owners=${detail.owners.length},tri=${triangleIndex},src=${source}`;
+        })
+        .join("/");
 
       return `(${px.toFixed(2)},${py.toFixed(2)}):d=${neighbors.length}->${neighborText}`;
     });
@@ -1315,7 +1373,12 @@ export function getMeshDifferenceDiagnostics(
   const meshTriangleSignatures = new Set<string>();
 
   for (let triangleIndex = 0; triangleIndex < baseMesh.indices.length / 3; triangleIndex++) {
-    const signature = triangleSignature(baseMesh.vertices, baseMesh.indices, triangleIndex, tolerance);
+    const signature = triangleSignature(
+      baseMesh.vertices,
+      baseMesh.indices,
+      triangleIndex,
+      tolerance,
+    );
     if (signature) baseTriangleSignatures.add(signature);
   }
 
@@ -1329,8 +1392,12 @@ export function getMeshDifferenceDiagnostics(
     if (baseTriangleSignatures.has(signature)) sharedTriangles++;
   }
 
-  const removedTriangles = [...baseTriangleSignatures].filter((signature) => !meshTriangleSignatures.has(signature)).length;
-  const addedTriangles = [...meshTriangleSignatures].filter((signature) => !baseTriangleSignatures.has(signature)).length;
+  const removedTriangles = [...baseTriangleSignatures].filter(
+    (signature) => !meshTriangleSignatures.has(signature),
+  ).length;
+  const addedTriangles = [...meshTriangleSignatures].filter(
+    (signature) => !baseTriangleSignatures.has(signature),
+  ).length;
   const sharedTriangleRatio =
     baseTriangleSignatures.size === 0 ? 1 : sharedTriangles / baseTriangleSignatures.size;
 
@@ -1426,7 +1493,9 @@ export function sealPlanarBoundaryLoopAtZ(
     const componentSet = new Set(component);
     let validComponent = true;
     for (const vertex of component) {
-      const degree = (boundaryNeighbors.get(vertex) ?? []).filter((next) => componentSet.has(next)).length;
+      const degree = (boundaryNeighbors.get(vertex) ?? []).filter((next) =>
+        componentSet.has(next),
+      ).length;
       if (degree !== 2) {
         validComponent = false;
         break;
@@ -1440,7 +1509,9 @@ export function sealPlanarBoundaryLoopAtZ(
 
     do {
       loop.push(current);
-      const neighbors = (boundaryNeighbors.get(current) ?? []).filter((next) => componentSet.has(next));
+      const neighbors = (boundaryNeighbors.get(current) ?? []).filter((next) =>
+        componentSet.has(next),
+      );
       const next = neighbors[0] === previous ? neighbors[1] : neighbors[0];
       previous = current;
       current = next;
@@ -1463,7 +1534,9 @@ export function sealPlanarBoundaryLoopAtZ(
   const contours: Vector2[][] = [];
   for (let loopIndex = 0; loopIndex < sanitizedLoops.length; loopIndex++) {
     const loop = sanitizedLoops[loopIndex];
-    const contour = loop.map((vertex) => new Vector2(canonicalPositions[vertex * 3], canonicalPositions[vertex * 3 + 1]));
+    const contour = loop.map(
+      (vertex) => new Vector2(canonicalPositions[vertex * 3], canonicalPositions[vertex * 3 + 1]),
+    );
     const simplifiedContour = sanitizePlanarContour(contour, Math.max(tolerance * 4, 1e-3));
     const contourArea = Math.abs(ShapeUtils.area(contour));
     const collapsedToLine = simplifiedContour.length < 3;
@@ -1532,7 +1605,8 @@ export function sealPlanarBoundaryLoopAtZ(
 
     for (let i = 0; i < loopsForSealing.length; i++) {
       if (i === outerIndex || consumed[i]) continue;
-      if (parentLoopIndices[i] !== outerIndex || loopDepths[i] !== loopDepths[outerIndex] + 1) continue;
+      if (parentLoopIndices[i] !== outerIndex || loopDepths[i] !== loopDepths[outerIndex] + 1)
+        continue;
       const pathologicalHole = isPathologicalPlanarHole(contours[i], tolerance);
       if (pathologicalHole.reject) {
         consumed[i] = 1;
@@ -1559,7 +1633,9 @@ export function sealPlanarBoundaryLoopAtZ(
     }
 
     const holeContours = holeIndices.map((index) => orientContour(contours[index], true));
-    const holeLoops = holeIndices.map((index) => orientLoopVertices(loopsForSealing[index], contours[index], true));
+    const holeLoops = holeIndices.map((index) =>
+      orientLoopVertices(loopsForSealing[index], contours[index], true),
+    );
     if (holeContours.length === 0 && isConvexContour(outerContour, tolerance)) {
       let centerX = 0;
       let centerY = 0;
@@ -1738,25 +1814,45 @@ export function sealPlanarBoundaryLoopAtZ(
         const ay = patchVerticesForDiagnostics[a * 3 + 1];
         const bx = patchVerticesForDiagnostics[b * 3];
         const by = patchVerticesForDiagnostics[b * 3 + 1];
-        const statuses = owners.map((triangleIndex) => {
-          const removed = patchCleanupAnalysis.removedTriangles.find((triangle) => triangle.triangleIndex === triangleIndex);
-          return removed
-            ? `${triangleIndex}:removed:${removed.reason}:area2=${removed.areaSquared.toExponential(2)}`
-            : `${triangleIndex}:kept`;
-        }).join("/");
+        const statuses = owners
+          .map((triangleIndex) => {
+            const removed = patchCleanupAnalysis.removedTriangles.find(
+              (triangle) => triangle.triangleIndex === triangleIndex,
+            );
+            return removed
+              ? `${triangleIndex}:removed:${removed.reason}:area2=${removed.areaSquared.toExponential(2)}`
+              : `${triangleIndex}:kept`;
+          })
+          .join("/");
         return `(${ax.toFixed(2)},${ay.toFixed(2)})-(${bx.toFixed(2)},${by.toFixed(2)}):rawOwners=${owners.length},cleanedOwners=${cleanedOwners.length},triangles=${statuses}`;
       });
     appendPipelineTrace(
       `[sealPlanarBoundaryLoopAtZ] patch rawTriangles=${rawPatchDiagnostics.triangleCount},patchRawBoundaryEdges=${rawPatchDiagnostics.boundaryEdges},patchRawNonManifoldEdges=${rawPatchDiagnostics.nonManifoldEdges},patchInjectedTriangles=${patchIndicesForDiagnostics.length / 3},patchPreWeldCleanedTriangles=${cleanedPatchDiagnostics.triangleCount},patchPreWeldCleanedBoundaryEdges=${cleanedPatchDiagnostics.boundaryEdges},patchPreWeldCleanedNonManifoldEdges=${cleanedPatchDiagnostics.nonManifoldEdges},patchPostWeldCleanedTriangles=${weldedPatchCleanupAnalysis.keptIndices.length / 3},patchPostWeldRemovedTriangles=${weldedPatchCleanupAnalysis.removedTriangles.length}`,
     );
     appendPipelineTrace(
-      `[sealPlanarBoundaryLoopAtZ] patch preWeldRemovedTriangles=${patchCleanupAnalysis.removedTriangles.length},removedSamples=${patchCleanupAnalysis.removedTriangles.slice(0, 8).map((triangle) => `#${triangle.triangleIndex}:${triangle.reason}:area2=${triangle.areaSquared.toExponential(2)}:bbox=${triangle.bbox}:idx=${triangle.indices}:verts=${triangle.vertices}`).join(" || ") || "none"}`,
+      `[sealPlanarBoundaryLoopAtZ] patch preWeldRemovedTriangles=${patchCleanupAnalysis.removedTriangles.length},removedSamples=${
+        patchCleanupAnalysis.removedTriangles
+          .slice(0, 8)
+          .map(
+            (triangle) =>
+              `#${triangle.triangleIndex}:${triangle.reason}:area2=${triangle.areaSquared.toExponential(2)}:bbox=${triangle.bbox}:idx=${triangle.indices}:verts=${triangle.vertices}`,
+          )
+          .join(" || ") || "none"
+      }`,
     );
     appendPipelineTrace(
       `[sealPlanarBoundaryLoopAtZ] patch removedTriangleContourColinear=${patchRemovedTriangleDiagnostics.filter((triangle) => triangle.contourColinear).length}/${patchRemovedTriangleDiagnostics.length},removedTriangleSectors=${["NW", "NE", "SW", "SE"].map((sector) => `${sector}:${patchRemovedTriangleDiagnostics.filter((triangle) => triangle.sector === sector).length}`).join(",")}`,
     );
     appendPipelineTrace(
-      `[sealPlanarBoundaryLoopAtZ] patch postWeldRemovedTriangles=${weldedPatchCleanupAnalysis.removedTriangles.length},removedSamples=${weldedPatchCleanupAnalysis.removedTriangles.slice(0, 8).map((triangle) => `#${triangle.triangleIndex}:${triangle.reason}:area2=${triangle.areaSquared.toExponential(2)}:bbox=${triangle.bbox}:idx=${triangle.indices}:verts=${triangle.vertices}`).join(" || ") || "none"}`,
+      `[sealPlanarBoundaryLoopAtZ] patch postWeldRemovedTriangles=${weldedPatchCleanupAnalysis.removedTriangles.length},removedSamples=${
+        weldedPatchCleanupAnalysis.removedTriangles
+          .slice(0, 8)
+          .map(
+            (triangle) =>
+              `#${triangle.triangleIndex}:${triangle.reason}:area2=${triangle.areaSquared.toExponential(2)}:bbox=${triangle.bbox}:idx=${triangle.indices}:verts=${triangle.vertices}`,
+          )
+          .join(" || ") || "none"
+      }`,
     );
     appendPipelineTrace(
       `[sealPlanarBoundaryLoopAtZ] patch orphanedInternalEdges=${suspiciousPatchEdges.join(" || ") || "none"}`,
@@ -1783,7 +1879,8 @@ export function sealPlanarBoundaryLoopAtZ(
     }
 
     for (const [ia, ib, ic] of triangles) {
-      if (ShapeUtils.area(contour) >= 0) nextIndices.push(baseIndex + ic, baseIndex + ib, baseIndex + ia);
+      if (ShapeUtils.area(contour) >= 0)
+        nextIndices.push(baseIndex + ic, baseIndex + ib, baseIndex + ia);
       else nextIndices.push(baseIndex + ia, baseIndex + ib, baseIndex + ic);
     }
   }
@@ -1871,7 +1968,9 @@ export function sealSimplePlanarBoundaryComponentsAtZ(
     const componentSet = new Set(component);
     let validComponent = true;
     for (const vertex of component) {
-      const degree = (boundaryNeighbors.get(vertex) ?? []).filter((next) => componentSet.has(next)).length;
+      const degree = (boundaryNeighbors.get(vertex) ?? []).filter((next) =>
+        componentSet.has(next),
+      ).length;
       if (degree !== 2) {
         validComponent = false;
         break;
@@ -1885,7 +1984,9 @@ export function sealSimplePlanarBoundaryComponentsAtZ(
 
     do {
       loop.push(current);
-      const neighbors = (boundaryNeighbors.get(current) ?? []).filter((next) => componentSet.has(next));
+      const neighbors = (boundaryNeighbors.get(current) ?? []).filter((next) =>
+        componentSet.has(next),
+      );
       const next = neighbors[0] === previous ? neighbors[1] : neighbors[0];
       previous = current;
       current = next;
@@ -1893,7 +1994,9 @@ export function sealSimplePlanarBoundaryComponentsAtZ(
 
     if (current !== component[0] || loop.length < 3) continue;
 
-    const contour = loop.map((vertex) => new Vector2(canonicalPositions[vertex * 3], canonicalPositions[vertex * 3 + 1]));
+    const contour = loop.map(
+      (vertex) => new Vector2(canonicalPositions[vertex * 3], canonicalPositions[vertex * 3 + 1]),
+    );
     const triangles = ShapeUtils.triangulateShape(contour, []);
     for (const [ia, ib, ic] of triangles) {
       const aVertex = loop[ia];
@@ -2040,7 +2143,10 @@ export function countConnectedMeshComponents(
 ): number {
   const { canonicalVertexByOriginal, canonicalPositions } = canonicalizeVertices(mesh, tolerance);
   const triangleCount = mesh.indices.length / 3;
-  const trianglesByVertex = Array.from({ length: canonicalPositions.length / 3 }, () => [] as number[]);
+  const trianglesByVertex = Array.from(
+    { length: canonicalPositions.length / 3 },
+    () => [] as number[],
+  );
   const validTriangle = new Uint8Array(triangleCount);
   const neighbors = Array.from({ length: triangleCount }, () => [] as number[]);
 
@@ -2250,10 +2356,7 @@ export function describeEdgeConnectedMeshComponents(
   return descriptions.sort((left, right) => right.triangleCount - left.triangleCount);
 }
 
-export function countBoundaryEdges(
-  mesh: MeshData,
-  tolerance = DEFAULT_WELD_TOLERANCE_MM,
-): number {
+export function countBoundaryEdges(mesh: MeshData, tolerance = DEFAULT_WELD_TOLERANCE_MM): number {
   const { canonicalVertexByOriginal } = canonicalizeVertices(mesh, tolerance);
   const edgeUseCount = new Map<string, number>();
 
@@ -2448,7 +2551,9 @@ export function describePlanarBoundaryComponentsAtZ(
     let maxY = Number.NEGATIVE_INFINITY;
 
     for (const vertex of component) {
-      const degree = (neighbors.get(vertex) ?? []).filter((next) => component.includes(next)).length;
+      const degree = (neighbors.get(vertex) ?? []).filter((next) =>
+        component.includes(next),
+      ).length;
       maxDegree = Math.max(maxDegree, degree);
       if (degree !== 2) simple = false;
       const x = canonicalPositions[vertex * 3];
@@ -2480,7 +2585,8 @@ export function describePlanarBoundaryComponentsAtZ(
       closed = current === component[0] && loop.length >= 3;
       if (closed) {
         const contour = loop.map(
-          (vertex) => new Vector2(canonicalPositions[vertex * 3], canonicalPositions[vertex * 3 + 1]),
+          (vertex) =>
+            new Vector2(canonicalPositions[vertex * 3], canonicalPositions[vertex * 3 + 1]),
         );
         area = ShapeUtils.area(contour);
         triangleCount = ShapeUtils.triangulateShape(contour, []).length;
@@ -2583,7 +2689,10 @@ export function describeNonSimplePlanarBoundaryComponentsAtZ(
       const localNeighbors = (neighbors.get(vertex) ?? []).filter((next) => componentSet.has(next));
       if (localNeighbors.length !== 2) simple = false;
       const incident = localNeighbors
-        .map((next) => `(${canonicalPositions[next * 3].toFixed(2)},${canonicalPositions[next * 3 + 1].toFixed(2)})`)
+        .map(
+          (next) =>
+            `(${canonicalPositions[next * 3].toFixed(2)},${canonicalPositions[next * 3 + 1].toFixed(2)})`,
+        )
         .join(",");
       vertexDescriptions.push(
         `(${x.toFixed(2)},${y.toFixed(2)}):d=${localNeighbors.length}->${incident}`,

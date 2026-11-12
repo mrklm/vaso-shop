@@ -55,10 +55,7 @@ function isColinearIntermediatePoint(
   const chordLength = Math.hypot(chordX, chordY);
   if (chordLength <= tolerance) return true;
 
-  const area2 = Math.abs(
-    (current.x - previous.x) * chordY -
-    (current.y - previous.y) * chordX,
-  );
+  const area2 = Math.abs((current.x - previous.x) * chordY - (current.y - previous.y) * chordX);
   const distanceFromChord = area2 / chordLength;
   if (distanceFromChord > tolerance) return false;
 
@@ -85,7 +82,10 @@ export function sanitizePlanarContour(
     }
   }
 
-  if (cleaned.length >= 2 && cleaned[0].distanceToSquared(cleaned[cleaned.length - 1]) <= squaredTolerance) {
+  if (
+    cleaned.length >= 2 &&
+    cleaned[0].distanceToSquared(cleaned[cleaned.length - 1]) <= squaredTolerance
+  ) {
     cleaned.pop();
   }
 
@@ -142,14 +142,20 @@ function withWinding(contour: THREE.Vector2[], clockwise: boolean): THREE.Vector
   return [...contour].reverse();
 }
 
-function contourToClipperPath(contour: THREE.Vector2[], clipperScale: number): { x: number; y: number }[] {
+function contourToClipperPath(
+  contour: THREE.Vector2[],
+  clipperScale: number,
+): { x: number; y: number }[] {
   return contour.map((point) => ({
     x: point.x * clipperScale,
     y: point.y * clipperScale,
   }));
 }
 
-function clipperPathToContour(path: { x: number; y: number }[], clipperScale: number): THREE.Vector2[] {
+function clipperPathToContour(
+  path: { x: number; y: number }[],
+  clipperScale: number,
+): THREE.Vector2[] {
   return path.map((point) => new THREE.Vector2(point.x / clipperScale, point.y / clipperScale));
 }
 
@@ -190,13 +196,17 @@ export function offsetPlanarPolygon(
     .clean(cleanDelta)
     .simplify("pftNonZero");
 
-  const offsetShape = Math.abs(offsetMm) > 0
-    ? clipperShape.offset(offsetMm * clipperScale, {
-      jointType: "jtRound",
-      endType: "etClosedPolygon",
-      roundPrecision: Math.max(1, (offsetMm * clipperScale) * 0.25),
-    }).clean(cleanDelta).simplify("pftNonZero")
-    : clipperShape;
+  const offsetShape =
+    Math.abs(offsetMm) > 0
+      ? clipperShape
+          .offset(offsetMm * clipperScale, {
+            jointType: "jtRound",
+            endType: "etClosedPolygon",
+            roundPrecision: Math.max(1, offsetMm * clipperScale * 0.25),
+          })
+          .clean(cleanDelta)
+          .simplify("pftNonZero")
+      : clipperShape;
 
   const polygons = offsetShape
     .separateShapes()
@@ -205,7 +215,10 @@ export function offsetPlanarPolygon(
       const [outerPath, ...holePaths] = paths;
       if (!outerPath) return null;
 
-      const contour = sanitizePlanarContour(clipperPathToContour(outerPath, clipperScale), sanitizeToleranceMm);
+      const contour = sanitizePlanarContour(
+        clipperPathToContour(outerPath, clipperScale),
+        sanitizeToleranceMm,
+      );
       if (contour.length < 3 || !meetsMinimumFeature(contour, minFeatureMm)) {
         removedContours += 1;
         removedHoles += holePaths.length;
@@ -213,7 +226,9 @@ export function offsetPlanarPolygon(
       }
 
       const holes = holePaths
-        .map((hole: Array<{ x: number; y: number }>) => sanitizePlanarContour(clipperPathToContour(hole, clipperScale), sanitizeToleranceMm))
+        .map((hole: Array<{ x: number; y: number }>) =>
+          sanitizePlanarContour(clipperPathToContour(hole, clipperScale), sanitizeToleranceMm),
+        )
         .filter((hole: THREE.Vector2[]) => {
           if (hole.length < 3 || !meetsMinimumFeature(hole, minFeatureMm)) {
             removedHoles += 1;
@@ -224,7 +239,9 @@ export function offsetPlanarPolygon(
 
       return { contour, holes };
     })
-    .filter((polygonShape: PlanarPolygon | null): polygonShape is PlanarPolygon => polygonShape !== null);
+    .filter(
+      (polygonShape: PlanarPolygon | null): polygonShape is PlanarPolygon => polygonShape !== null,
+    );
 
   return { polygons, removedContours, removedHoles };
 }

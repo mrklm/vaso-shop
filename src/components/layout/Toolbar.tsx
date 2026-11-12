@@ -67,7 +67,9 @@ export function Toolbar() {
 
   const handleExport = async () => {
     try {
-      const activePrinter = printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
+      const activePrinter =
+        printerProfiles.find((profile) => profile.name === activePrinterProfile) ??
+        printerProfiles[0];
       if (enforcePrinterVolume && activePrinter) {
         validateParamsAgainstBuildVolume(params, activePrinter);
       }

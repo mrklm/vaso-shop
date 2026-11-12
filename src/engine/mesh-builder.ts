@@ -662,7 +662,10 @@ function generateVaseMeshInternal(
 
   // Inner wall vertices
   for (let layer = 0; layer < zInner.length; layer++) {
-    const innerContour = computeInnerContour(innerSourceContours[layer], meshParams.wallThicknessMm);
+    const innerContour = computeInnerContour(
+      innerSourceContours[layer],
+      meshParams.wallThicknessMm,
+    );
     const ringStart = verts.length / 3;
     const z = zInner[layer];
     for (let i = 0; i < ringSize; i++) {
@@ -722,14 +725,7 @@ function generateVaseMeshInternal(
 
     // Inner bottom floor cap
     const innerBottom = innerRingStarts[0];
-    addInnerBottomCap(
-      meshParams,
-      verts,
-      faces,
-      innerBottom,
-      zInnerBottom,
-      options,
-    );
+    addInnerBottomCap(meshParams, verts, faces, innerBottom, zInnerBottom, options);
   }
 
   return removeDegenerateTriangles({
@@ -761,7 +757,9 @@ export async function generateVaseMeshWithEngraving(
     const shouldUseUndersideEngraving =
       options.forceTestTubeSupport || compatibility.type === "test_tube";
     const supportOuterRadius = options.customTestTubePreset
-      ? options.customTestTubePreset.topDiameterMm / 2 + options.customTestTubePreset.clearanceMm + TEST_TUBE_SUPPORT_THICKNESS_MM
+      ? options.customTestTubePreset.topDiameterMm / 2 +
+        options.customTestTubePreset.clearanceMm +
+        TEST_TUBE_SUPPORT_THICKNESS_MM
       : TEST_TUBE_SUPPORT_OUTER_RADIUS_MM;
     const engravedMesh = await engraveBaseText(
       mesh,

@@ -390,6 +390,8 @@ async function sendDiscordNotification(order) {
     body: JSON.stringify({
       username: "Commandes Vaso Shop",
       content: buildDiscordMessage(order),
+      // Empêche un message client contenant @everyone, @here ou une mention de notifier qui que ce soit.
+      allowed_mentions: { parse: [] },
     }),
   });
 
@@ -423,39 +425,72 @@ async function persistOrder(order) {
   });
 }
 
+function isSessionPaid(session) {
+  return session?.payment_status === "paid" || session?.payment_status === "no_payment_required";
+}
+
+function getProcessedOrderKey(session) {
+  const reference = session?.id ?? session?.client_reference_id ?? session?.metadata?.order_ref;
+  return `processed-orders/${buildSafeOrderRef(reference)}.json`;
+}
+
+async function recordPaidOrder(session, event) {
+  const ordersStore = getStore("vaso-orders");
+  const processedKey = getProcessedOrderKey(session);
+
+  // Stripe peut renvoyer le même événement : une commande déjà traitée n'est ni réenregistrée ni renotifiée.
+  const alreadyProcessed = await ordersStore.get(processedKey, { type: "json" });
+  if (alreadyProcessed) {
+    logWebhookEvent(`${event.type} duplicate`, buildGenericEventSummary(event));
+    return;
+  }
+
+  const baseOrder = normalizeCheckoutSession(session);
+  const pendingProductionOrder = await readPendingProductionOrder(baseOrder.orderRef);
+  const order = normalizeOrderRecord(mergeProductionData(baseOrder, pendingProductionOrder), event);
+  logWebhookEvent(event.type, {
+    ...buildGenericEventSummary(event),
+    order,
+  });
+  await persistOrder(order);
+  await ordersStore.setJSON(processedKey, {
+    orderRef: order.orderRef,
+    stripeEventId: event?.id ?? null,
+    processedAt: new Date().toISOString(),
+  });
+
+  try {
+    await sendDiscordNotification(order);
+  } catch (error) {
+    console.error(
+      `[stripe-webhook] discord notification failed ${
+        error instanceof Error ? error.message : "unexpected error"
+      }`,
+    );
+  }
+}
+
 async function handleStripeEvent(event) {
   const session = event?.data?.object;
 
   switch (event.type) {
     case "checkout.session.completed": {
-      const baseOrder = normalizeCheckoutSession(session);
-      const pendingProductionOrder = await readPendingProductionOrder(baseOrder.orderRef);
-      const order = normalizeOrderRecord(
-        mergeProductionData(baseOrder, pendingProductionOrder),
-        event,
-      );
-      logWebhookEvent(event.type, {
-        ...buildGenericEventSummary(event),
-        order,
-      });
-      await persistOrder(order);
-      try {
-        await sendDiscordNotification(order);
-      } catch (error) {
-        console.error(
-          `[stripe-webhook] discord notification failed ${
-            error instanceof Error ? error.message : "unexpected error"
-          }`,
-        );
+      if (!isSessionPaid(session)) {
+        // Paiement différé (ex. prélèvement SEPA) : la commande sera enregistrée à
+        // la réception de checkout.session.async_payment_succeeded.
+        logWebhookEvent(`${event.type} awaiting payment`, {
+          ...buildGenericEventSummary(event),
+          order: normalizeCheckoutSession(session),
+        });
+        break;
       }
+
+      await recordPaidOrder(session, event);
       break;
     }
 
     case "checkout.session.async_payment_succeeded": {
-      logWebhookEvent(event.type, {
-        ...buildGenericEventSummary(event),
-        order: normalizeCheckoutSession(session),
-      });
+      await recordPaidOrder(session, event);
       break;
     }
 

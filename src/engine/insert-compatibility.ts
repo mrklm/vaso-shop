@@ -96,9 +96,7 @@ export function getInsertPresetById(presetId: string): InsertPreset | null {
 
 export function getPreferredTestTubePreset(heightMm: number): InsertPreset {
   const preferredId =
-    heightMm >= TEST_TUBE_LONG_VASE_HEIGHT_MM
-      ? "test-tube-120x25-4"
-      : "test-tube-100x25-4";
+    heightMm >= TEST_TUBE_LONG_VASE_HEIGHT_MM ? "test-tube-120x25-4" : "test-tube-100x25-4";
   return (
     INSERT_PRESETS.find((preset) => preset.id === preferredId) ??
     INSERT_PRESETS[INSERT_PRESETS.length - 1]
@@ -125,9 +123,7 @@ export function getMinimumTestTubeProfileDiameterMm(
     minimumSupportInnerDiameterMm,
   );
   const requiredOuterApothemMm =
-    minimumInnerDiameterMm / 2 +
-    Math.max(0, textureInsetMm) +
-    Math.max(0, wallThicknessMm);
+    minimumInnerDiameterMm / 2 + Math.max(0, textureInsetMm) + Math.max(0, wallThicknessMm);
 
   return (requiredOuterApothemMm / apothemRatio / minScale) * 2;
 }
@@ -281,7 +277,8 @@ function pointInPolygon(contour: Float64Array, x: number, y: number): boolean {
     const xj = contour[previous * 2];
     const yj = contour[previous * 2 + 1];
 
-    const intersects = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || Number.EPSILON) + xi;
+    const intersects =
+      yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || Number.EPSILON) + xi;
     if (intersects) {
       isInside = !isInside;
     }
@@ -468,7 +465,10 @@ function getInterpolatedAvailableDiameter(
       }
 
       const interpolation = (zMm - zStart) / (zEnd - zStart);
-      return availableDiameters[index] * (1 - interpolation) + availableDiameters[index + 1] * interpolation;
+      return (
+        availableDiameters[index] * (1 - interpolation) +
+        availableDiameters[index + 1] * interpolation
+      );
     }
   }
 
@@ -602,12 +602,7 @@ function computeRigidEcoCupFitClearance(
     for (const section of sampledSections) {
       minimumClearance = Math.min(
         minimumClearance,
-        getCenterClearanceForRigidInsert(
-          section.contour,
-          centerX,
-          centerY,
-          section.requiredRadius,
-        ),
+        getCenterClearanceForRigidInsert(section.contour, centerX, centerY, section.requiredRadius),
       );
       if (minimumClearance < bestCenter.clearance - 8) {
         break;
@@ -697,7 +692,10 @@ function isPresetCompatible(
     return false;
   }
 
-  const openingDiameter = getInterpolatedAvailableDiameter(availabilityProfile.topZ, availabilityProfile);
+  const openingDiameter = getInterpolatedAvailableDiameter(
+    availabilityProfile.topZ,
+    availabilityProfile,
+  );
   const largestPresetDiameter =
     Math.max(preset.topDiameterMm, preset.bottomDiameterMm ?? preset.topDiameterMm) +
     preset.clearanceMm;
@@ -739,7 +737,9 @@ function isPresetCompatible(
     }
   }
 
-  return computeRigidEcoCupFitClearance(preset, availabilityProfile) >= ECO_CUP_RIGID_MIN_CLEARANCE_MM;
+  return (
+    computeRigidEcoCupFitClearance(preset, availabilityProfile) >= ECO_CUP_RIGID_MIN_CLEARANCE_MM
+  );
 }
 
 export function analyzeWaterproofInsertCompatibility(

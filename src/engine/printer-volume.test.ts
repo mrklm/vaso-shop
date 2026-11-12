@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { clampParamsToBuildVolume, computeVaseEnvelopeMm, validateParamsAgainstBuildVolume } from "./printer-volume";
+import {
+  clampParamsToBuildVolume,
+  computeVaseEnvelopeMm,
+  validateParamsAgainstBuildVolume,
+} from "./printer-volume";
 import { defaultVaseParameters } from "./types";
 import { ValidationError } from "./validation";
 

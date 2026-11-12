@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 function readEnv(name) {
   if (globalThis.Netlify?.env?.get) {
     const value = globalThis.Netlify.env.get(name);
@@ -19,6 +21,12 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+function secureCompare(left, right) {
+  const leftDigest = crypto.createHash("sha256").update(left, "utf8").digest();
+  const rightDigest = crypto.createHash("sha256").update(right, "utf8").digest();
+  return crypto.timingSafeEqual(leftDigest, rightDigest);
+}
+
 function isAuthorized(request) {
   const configuredToken = readEnv("ADMIN_ORDERS_TOKEN")?.trim();
   if (!configuredToken) {
@@ -31,10 +39,9 @@ function isAuthorized(request) {
     authorizationHeader?.toLowerCase().startsWith("bearer ")
       ? authorizationHeader.slice("bearer ".length).trim()
       : "";
-  const tokenFromQuery = new URL(request.url).searchParams.get("token")?.trim() ?? "";
-  const candidateToken = headerValue || bearerValue || tokenFromQuery;
+  const candidateToken = headerValue || bearerValue;
 
-  if (!candidateToken || candidateToken !== configuredToken) {
+  if (!candidateToken || !secureCompare(candidateToken, configuredToken)) {
     return { ok: false, missingConfig: false };
   }
 

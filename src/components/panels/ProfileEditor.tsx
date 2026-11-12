@@ -56,7 +56,8 @@ export function ProfileEditor() {
   const profiles = useVaseStore((s) => s.params.profiles);
   const updateProfile = useVaseStore((s) => s.updateProfile);
   const { printerProfiles, activePrinterProfile, enforcePrinterVolume } = useUIStore();
-  const activePrinter = printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
+  const activePrinter =
+    printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
   const maxPrintableDiameter = enforcePrinterVolume
     ? Math.min(activePrinter?.width ?? 300, activePrinter?.depth ?? 300)
     : 300;

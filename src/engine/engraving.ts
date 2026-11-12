@@ -58,7 +58,11 @@ interface ComparisonStage {
   sharedTriangleRatio: number;
 }
 
-function traceBoundaryComponents(label: string, mesh: MeshData, tolerance = BOTTOM_FINISH_PLANE_TOLERANCE_MM): void {
+function traceBoundaryComponents(
+  label: string,
+  mesh: MeshData,
+  tolerance = BOTTOM_FINISH_PLANE_TOLERANCE_MM,
+): void {
   const components = describePlanarBoundaryComponentsAtZ(mesh, 0, tolerance)
     .map(
       (component, index) =>
@@ -69,7 +73,11 @@ function traceBoundaryComponents(label: string, mesh: MeshData, tolerance = BOTT
   console.info(`${label}: ${components || "none"}`);
 }
 
-function traceMesh(label: string, mesh: MeshData, tolerance = BOTTOM_FINISH_PLANE_TOLERANCE_MM): void {
+function traceMesh(
+  label: string,
+  mesh: MeshData,
+  tolerance = BOTTOM_FINISH_PLANE_TOLERANCE_MM,
+): void {
   const diagnostics = logMeshDiagnostics(label, mesh, tolerance);
   appendPipelineTrace(
     `${label}:v=${diagnostics.vertexCount},t=${diagnostics.triangleCount},c=${diagnostics.components},nm=${diagnostics.nonManifoldEdges},be=${diagnostics.boundaryEdges},bl=${diagnostics.boundaryLoops},wt=${diagnostics.watertight ? 1 : 0}`,
@@ -106,14 +114,10 @@ function traceMeshComparison(
 function summarizeComparisonTimeline(timeline: ComparisonStage[]): void {
   const firstDifferent = timeline.find((stage) => !stage.identical);
   const firstReverted = firstDifferent
-    ? timeline
-      .slice(timeline.indexOf(firstDifferent) + 1)
-      .find((stage) => stage.identical)
+    ? timeline.slice(timeline.indexOf(firstDifferent) + 1).find((stage) => stage.identical)
     : undefined;
 
-  appendPipelineTrace(
-    `[engraving] first differing stage=${firstDifferent?.label ?? "none"}`,
-  );
+  appendPipelineTrace(`[engraving] first differing stage=${firstDifferent?.label ?? "none"}`);
   appendPipelineTrace(
     `[engraving] first reverted-to-identical stage=${firstReverted?.label ?? "none"}`,
   );
@@ -184,7 +188,9 @@ function buildPrintableLineGeometry(
     const extracted = rawShape.extractPoints(TEXT_CURVE_SEGMENTS);
     const polygon = {
       contour: sanitizePlanarContour(extracted.shape, PLANAR_TEXT_SIMPLIFICATION_MM),
-      holes: extracted.holes.map((hole) => sanitizePlanarContour(hole, PLANAR_TEXT_SIMPLIFICATION_MM)),
+      holes: extracted.holes.map((hole) =>
+        sanitizePlanarContour(hole, PLANAR_TEXT_SIMPLIFICATION_MM),
+      ),
     };
 
     if (polygon.contour.length < 3) {
@@ -195,9 +201,9 @@ function buildPrintableLineGeometry(
 
     const result = printSafe
       ? offsetPlanarPolygon(polygon, OFFSET_DELTA_MM, {
-        minFeatureMm: MIN_FEATURE_MM,
-        sanitizeToleranceMm: PLANAR_TEXT_SIMPLIFICATION_MM,
-      })
+          minFeatureMm: MIN_FEATURE_MM,
+          sanitizeToleranceMm: PLANAR_TEXT_SIMPLIFICATION_MM,
+        })
       : { polygons: [polygon], removedContours: 0, removedHoles: 0 };
 
     removedContours += result.removedContours;
@@ -281,12 +287,8 @@ function buildSupportAwareTextGeometry(
     if (size.width <= 0 || size.height <= 0) return;
 
     const widthFactor =
-      TEXT_LINE_WIDTH_FACTORS[index] ??
-      TEXT_LINE_WIDTH_FACTORS[TEXT_LINE_WIDTH_FACTORS.length - 1];
-    let scale = Math.min(
-      (fitRadius * widthFactor) / size.width,
-      availableBandHeight / size.height,
-    );
+      TEXT_LINE_WIDTH_FACTORS[index] ?? TEXT_LINE_WIDTH_FACTORS[TEXT_LINE_WIDTH_FACTORS.length - 1];
+    let scale = Math.min((fitRadius * widthFactor) / size.width, availableBandHeight / size.height);
     let scaledHeight = size.height * scale;
     let centerY = (safeInnerRadius + safeOuterRadius) * 0.5;
 
@@ -345,9 +347,14 @@ function buildTextGeometry(
   const rawGeometries = lineResults
     .map((result) => result.geometry.geometry)
     .filter((geometry): geometry is THREE.BufferGeometry => geometry !== null);
-  const removedContours = lineResults.reduce((sum, result) => sum + result.geometry.removedContours, 0);
+  const removedContours = lineResults.reduce(
+    (sum, result) => sum + result.geometry.removedContours,
+    0,
+  );
   const removedHoles = lineResults.reduce((sum, result) => sum + result.geometry.removedHoles, 0);
-  appendPipelineTrace(`[engraving] removed contours=${removedContours},removed holes=${removedHoles}`);
+  appendPipelineTrace(
+    `[engraving] removed contours=${removedContours},removed holes=${removedHoles}`,
+  );
   if (rawGeometries.length === 0) return null;
 
   rawGeometries.forEach((geometry, index) => {
@@ -361,8 +368,10 @@ function buildTextGeometry(
     }
   });
 
-  const referenceLineHeight =
-    getGeometrySize(rawGeometries[Math.min(1, rawGeometries.length - 1)], lineResults[Math.min(1, lineResults.length - 1)]?.rawSize ?? FONT_LINE_HEIGHT).height;
+  const referenceLineHeight = getGeometrySize(
+    rawGeometries[Math.min(1, rawGeometries.length - 1)],
+    lineResults[Math.min(1, lineResults.length - 1)]?.rawSize ?? FONT_LINE_HEIGHT,
+  ).height;
   rawGeometries.forEach((geometry, index) => {
     if (index < TEXT_LINE_WIDTH_FACTORS.length) return;
     const { height } = getGeometrySize(geometry, lineResults[index]?.rawSize ?? FONT_LINE_HEIGHT);
@@ -399,11 +408,15 @@ function buildTextGeometry(
   }
 
   const computeLayout = () => {
-    const lineHeights = rawGeometries.map((geometry, index) =>
-      getGeometrySize(geometry, lineResults[index]?.rawSize ?? FONT_LINE_HEIGHT).height);
+    const lineHeights = rawGeometries.map(
+      (geometry, index) =>
+        getGeometrySize(geometry, lineResults[index]?.rawSize ?? FONT_LINE_HEIGHT).height,
+    );
     const maxLineHeight = lineHeights.length > 0 ? Math.max(...lineHeights) : FONT_LINE_HEIGHT;
     const lineGap = Math.max(0.8, maxLineHeight * TEXT_LINE_GAP_FACTOR);
-    const totalHeight = lineHeights.reduce((sum, height) => sum + height, 0) + lineGap * Math.max(0, lineHeights.length - 1);
+    const totalHeight =
+      lineHeights.reduce((sum, height) => sum + height, 0) +
+      lineGap * Math.max(0, lineHeights.length - 1);
     let currentTop = totalHeight * 0.5;
     const lineCenters = lineHeights.map((lineHeight) => {
       const centerY = currentTop - lineHeight * 0.5;
@@ -558,15 +571,39 @@ function buildMirroredUndersideTextPolygons(
     a: [0, digitHeight * 0.5 - segmentThickness * 0.5, horizontalWidth, segmentThickness],
     g: [0, 0, horizontalWidth, segmentThickness],
     d: [0, -digitHeight * 0.5 + segmentThickness * 0.5, horizontalWidth, segmentThickness],
-    f: [-digitWidth * 0.5 + segmentThickness * 0.5, upperVerticalY, segmentThickness, verticalHeight],
-    b: [digitWidth * 0.5 - segmentThickness * 0.5, upperVerticalY, segmentThickness, verticalHeight],
-    e: [-digitWidth * 0.5 + segmentThickness * 0.5, lowerVerticalY, segmentThickness, verticalHeight],
-    c: [digitWidth * 0.5 - segmentThickness * 0.5, lowerVerticalY, segmentThickness, verticalHeight],
+    f: [
+      -digitWidth * 0.5 + segmentThickness * 0.5,
+      upperVerticalY,
+      segmentThickness,
+      verticalHeight,
+    ],
+    b: [
+      digitWidth * 0.5 - segmentThickness * 0.5,
+      upperVerticalY,
+      segmentThickness,
+      verticalHeight,
+    ],
+    e: [
+      -digitWidth * 0.5 + segmentThickness * 0.5,
+      lowerVerticalY,
+      segmentThickness,
+      verticalHeight,
+    ],
+    c: [
+      digitWidth * 0.5 - segmentThickness * 0.5,
+      lowerVerticalY,
+      segmentThickness,
+      verticalHeight,
+    ],
   };
   const polygons: PlanarTextPolygon[] = [];
-  const numberWidth = numberLine.length * digitWidth + Math.max(0, numberLine.length - 1) * digitGap;
+  const numberWidth =
+    numberLine.length * digitWidth + Math.max(0, numberLine.length - 1) * digitGap;
   const targetWidth = fitRadius * UNDERSIDE_TEXT_WIDTH_FACTOR - TEXT_SIDE_MARGIN_MM * 2;
-  const numberScale = Math.min(targetWidth / numberWidth, (fitRadius * UNDERSIDE_TEXT_MAX_HEIGHT_FACTOR) / digitHeight);
+  const numberScale = Math.min(
+    targetWidth / numberWidth,
+    (fitRadius * UNDERSIDE_TEXT_MAX_HEIGHT_FACTOR) / digitHeight,
+  );
   if (!Number.isFinite(numberScale) || numberScale <= 0) return [];
   const offsetY = fitRadius * UNDERSIDE_TEXT_OFFSET_Y_FACTOR;
   const q = (value: number) => Math.round(value * 10000) / 10000;
@@ -589,7 +626,8 @@ function buildMirroredUndersideTextPolygons(
 
   numberLine.split("").forEach((digit, digitIndex) => {
     const segments = activeSegmentsByDigit[digit] ?? [];
-    const digitCenterX = -numberWidth * 0.5 + digitWidth * 0.5 + digitIndex * (digitWidth + digitGap);
+    const digitCenterX =
+      -numberWidth * 0.5 + digitWidth * 0.5 + digitIndex * (digitWidth + digitGap);
     for (const segment of segments) {
       const rect = segmentRects[segment];
       if (!rect) continue;
@@ -632,13 +670,22 @@ function buildUndersideEngravedBottomPatch(
         maxY: Math.max(bounds.maxY, vertex.y),
       }),
       { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
-    ));
+    ),
+  );
   const nodeIndex = (zLayer: 0 | 1, subSector: number, radialStep: number) => {
     if (radialStep >= UNDERSIDE_PATCH_RADIAL_STEPS) {
       const wrapped = (subSector + subSectorCount) % subSectorCount;
-      return zLayer * layerStride + outerRingOffset + Math.floor((wrapped * sectorCount) / subSectorCount);
+      return (
+        zLayer * layerStride +
+        outerRingOffset +
+        Math.floor((wrapped * sectorCount) / subSectorCount)
+      );
     }
-    return zLayer * layerStride + radialStep * subSectorCount + (subSector + subSectorCount) % subSectorCount;
+    return (
+      zLayer * layerStride +
+      radialStep * subSectorCount +
+      ((subSector + subSectorCount) % subSectorCount)
+    );
   };
 
   const outerXYAtSubSector = (subSector: number) => {
@@ -696,16 +743,20 @@ function buildUndersideEngravedBottomPatch(
       }),
       { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
     );
-    return textBounds.some((bounds) =>
-      cellBounds.maxX >= bounds.minX &&
-      cellBounds.minX <= bounds.maxX &&
-      cellBounds.maxY >= bounds.minY &&
-      cellBounds.minY <= bounds.maxY);
+    return textBounds.some(
+      (bounds) =>
+        cellBounds.maxX >= bounds.minX &&
+        cellBounds.minX <= bounds.maxX &&
+        cellBounds.maxY >= bounds.minY &&
+        cellBounds.minY <= bounds.maxY,
+    );
   };
 
   const textCells = Array.from({ length: subSectorCount }, (_, subSector) =>
     Array.from({ length: UNDERSIDE_PATCH_RADIAL_STEPS }, (_, radialStep) =>
-      isTextCell(subSector, radialStep)));
+      isTextCell(subSector, radialStep),
+    ),
+  );
 
   for (const z of [0, depth]) {
     for (let radialStep = 0; radialStep < UNDERSIDE_PATCH_RADIAL_STEPS; radialStep += 1) {
@@ -756,7 +807,8 @@ function buildUndersideEngravedBottomPatch(
           d: nodeIndex(1, nextSubSector, radialStep + 1),
         },
         {
-          differs: textCells[(subSector + subSectorCount - 1) % subSectorCount][radialStep] !== isPocket,
+          differs:
+            textCells[(subSector + subSectorCount - 1) % subSectorCount][radialStep] !== isPocket,
           a: nodeIndex(0, subSector, radialStep),
           b: nodeIndex(0, subSector, radialStep + 1),
           c: nodeIndex(1, subSector, radialStep),
@@ -784,16 +836,8 @@ function buildUndersideEngravedBottomPatch(
     const startSubSector = Math.ceil((sector * subSectorCount) / sectorCount);
     const endSubSector = Math.ceil(((sector + 1) * subSectorCount) / sectorCount);
     const outerA = nodeIndex(0, startSubSector, UNDERSIDE_PATCH_RADIAL_STEPS);
-    const outerB = nodeIndex(
-      0,
-      endSubSector,
-      UNDERSIDE_PATCH_RADIAL_STEPS,
-    );
-    const innerEnd = nodeIndex(
-      0,
-      endSubSector,
-      UNDERSIDE_PATCH_RADIAL_STEPS - 1,
-    );
+    const outerB = nodeIndex(0, endSubSector, UNDERSIDE_PATCH_RADIAL_STEPS);
+    const innerEnd = nodeIndex(0, endSubSector, UNDERSIDE_PATCH_RADIAL_STEPS - 1);
     indices.push(outerA, innerEnd, outerB);
     for (let subSector = endSubSector - 1; subSector >= startSubSector; subSector -= 1) {
       const innerCurrent = nodeIndex(0, subSector, UNDERSIDE_PATCH_RADIAL_STEPS - 1);
@@ -801,12 +845,17 @@ function buildUndersideEngravedBottomPatch(
       indices.push(outerA, innerCurrent, innerNext);
     }
   }
-  appendPipelineTrace(`[engraving] underside radial patch:sectors=${sectorCount},subSectors=${subSectorCount},steps=${UNDERSIDE_PATCH_RADIAL_STEPS}`);
+  appendPipelineTrace(
+    `[engraving] underside radial patch:sectors=${sectorCount},subSectors=${subSectorCount},steps=${UNDERSIDE_PATCH_RADIAL_STEPS}`,
+  );
 
-  return removeDegenerateTriangles({
-    vertices: new Float32Array(vertices),
-    indices: new Uint32Array(indices),
-  }, ADDITIVE_TEXT_DEGENERATE_AREA_EPSILON_MM2);
+  return removeDegenerateTriangles(
+    {
+      vertices: new Float32Array(vertices),
+      indices: new Uint32Array(indices),
+    },
+    ADDITIVE_TEXT_DEGENERATE_AREA_EPSILON_MM2,
+  );
 }
 
 function removeFlatUndersideCap(meshData: MeshData): MeshData {
@@ -841,13 +890,17 @@ function engraveUndersideText(
     params.bottomThicknessMm - MIN_REMAINING_BOTTOM_MM,
   );
   if (effectiveDepth <= 0) {
-    appendPipelineTrace(`[engraving] underside skipped: effective depth=${effectiveDepth.toFixed(3)}mm`);
+    appendPipelineTrace(
+      `[engraving] underside skipped: effective depth=${effectiveDepth.toFixed(3)}mm`,
+    );
     return null;
   }
 
   const fitRadius = computeContourMinRadius(bottomOuterContour) - FIT_MARGIN_MM;
   if (fitRadius <= 8) {
-    appendPipelineTrace(`[engraving] underside skipped: fit radius too small (${fitRadius.toFixed(3)}mm)`);
+    appendPipelineTrace(
+      `[engraving] underside skipped: fit radius too small (${fitRadius.toFixed(3)}mm)`,
+    );
     return null;
   }
 
@@ -885,11 +938,7 @@ function engraveUndersideText(
   return engraved;
 }
 
-function subdivideBottomCapTriangles(
-  meshData: MeshData,
-  zValue = 0,
-  tolerance = 1e-6,
-): MeshData {
+function subdivideBottomCapTriangles(meshData: MeshData, zValue = 0, tolerance = 1e-6): MeshData {
   const nextVertices = Array.from(meshData.vertices);
   const nextIndices: number[] = [];
 
@@ -918,17 +967,9 @@ function subdivideBottomCapTriangles(
     const cx = meshData.vertices[c * 3];
     const cy = meshData.vertices[c * 3 + 1];
     const centroidIndex = nextVertices.length / 3;
-    nextVertices.push(
-      (ax + bx + cx) / 3,
-      (ay + by + cy) / 3,
-      zValue,
-    );
+    nextVertices.push((ax + bx + cx) / 3, (ay + by + cy) / 3, zValue);
 
-    nextIndices.push(
-      a, b, centroidIndex,
-      b, c, centroidIndex,
-      c, a, centroidIndex,
-    );
+    nextIndices.push(a, b, centroidIndex, b, c, centroidIndex, c, a, centroidIndex);
   }
 
   return {
@@ -1017,8 +1058,10 @@ function buildAdditiveTextGeometry(
   );
 
   // Estimate min feature size after scaling
-  const estimatedStrokeWidth = (RAW_LINE_SIZES[0] * compensatedScale * offsetScale * xyScale * 0.1); // Rough estimate
-  appendPipelineTrace(`[engraving] estimated min feature=${estimatedStrokeWidth.toFixed(3)}mm ${estimatedStrokeWidth < MIN_FEATURE_MM ? 'INVALID' : 'OK'} for FDM`);
+  const estimatedStrokeWidth = RAW_LINE_SIZES[0] * compensatedScale * offsetScale * xyScale * 0.1; // Rough estimate
+  appendPipelineTrace(
+    `[engraving] estimated min feature=${estimatedStrokeWidth.toFixed(3)}mm ${estimatedStrokeWidth < MIN_FEATURE_MM ? "INVALID" : "OK"} for FDM`,
+  );
 
   merged.scale(xyScale, xyScale, effectiveDepth + ENGRAVING_SURFACE_OVERLAP_MM);
   const innerBottomZ = Math.min(params.bottomThicknessMm, params.heightMm);
@@ -1050,7 +1093,13 @@ export async function engraveBaseText(
   console.info(`[engraving] text line 1=${engravingLines[0]}`);
   console.info(`[engraving] text line 2=${engravingLines[1]}`);
   traceMesh("[engraving] input mesh", meshData, PLANAR_PATCH_TOLERANCE_MM);
-  traceMeshComparison("[engraving] compare input vs base", meshData, meshData, PLANAR_PATCH_TOLERANCE_MM, comparisonTimeline);
+  traceMeshComparison(
+    "[engraving] compare input vs base",
+    meshData,
+    meshData,
+    PLANAR_PATCH_TOLERANCE_MM,
+    comparisonTimeline,
+  );
   const font = await loadRobotoFont();
   if (reservedCenterRadius > 0) {
     const undersideEngraved = engraveUndersideText(
@@ -1062,13 +1111,25 @@ export async function engraveBaseText(
       isSeedModified,
     );
     if (undersideEngraved) {
-      traceMesh("[engraving] after underside subtractive text", undersideEngraved, PLANAR_PATCH_TOLERANCE_MM);
-      traceMeshComparison("[engraving] compare underside vs base", meshData, undersideEngraved, PLANAR_PATCH_TOLERANCE_MM, comparisonTimeline);
+      traceMesh(
+        "[engraving] after underside subtractive text",
+        undersideEngraved,
+        PLANAR_PATCH_TOLERANCE_MM,
+      );
+      traceMeshComparison(
+        "[engraving] compare underside vs base",
+        meshData,
+        undersideEngraved,
+        PLANAR_PATCH_TOLERANCE_MM,
+        comparisonTimeline,
+      );
       summarizeComparisonTimeline(comparisonTimeline);
       return undersideEngraved;
     }
 
-    throw new Error(`La gravure extérieure sous la base n'a pas pu être générée. trace=${getPipelineTrace()}`);
+    throw new Error(
+      `La gravure extérieure sous la base n'a pas pu être générée. trace=${getPipelineTrace()}`,
+    );
   }
 
   const additiveTextGeometry = buildAdditiveTextGeometry(
@@ -1082,8 +1143,18 @@ export async function engraveBaseText(
   if (!additiveTextGeometry) return meshData;
 
   const refinedBaseMesh = subdivideBottomCapTriangles(meshData);
-  traceMesh("[engraving] after subdivideBottomCapTriangles", refinedBaseMesh, PLANAR_PATCH_TOLERANCE_MM);
-  traceMeshComparison("[engraving] compare subdivided vs base", meshData, refinedBaseMesh, PLANAR_PATCH_TOLERANCE_MM, comparisonTimeline);
+  traceMesh(
+    "[engraving] after subdivideBottomCapTriangles",
+    refinedBaseMesh,
+    PLANAR_PATCH_TOLERANCE_MM,
+  );
+  traceMeshComparison(
+    "[engraving] compare subdivided vs base",
+    meshData,
+    refinedBaseMesh,
+    PLANAR_PATCH_TOLERANCE_MM,
+    comparisonTimeline,
+  );
   const baseGeometry = meshDataToGeometry(refinedBaseMesh);
   const engraved = removeDegenerateTriangles(
     combineMeshDataParts([
@@ -1093,8 +1164,18 @@ export async function engraveBaseText(
     ADDITIVE_TEXT_DEGENERATE_AREA_EPSILON_MM2,
   );
   traceMesh("[engraving] after additive text merge", engraved, PLANAR_PATCH_TOLERANCE_MM);
-  traceMeshComparison("[engraving] compare after additive text merge vs base", meshData, engraved, PLANAR_PATCH_TOLERANCE_MM, comparisonTimeline);
-  traceBoundaryComponents("[engraving] loops after additive text merge", engraved, PLANAR_PATCH_TOLERANCE_MM);
+  traceMeshComparison(
+    "[engraving] compare after additive text merge vs base",
+    meshData,
+    engraved,
+    PLANAR_PATCH_TOLERANCE_MM,
+    comparisonTimeline,
+  );
+  traceBoundaryComponents(
+    "[engraving] loops after additive text merge",
+    engraved,
+    PLANAR_PATCH_TOLERANCE_MM,
+  );
   const finalBoundaryEdges = countBoundaryEdges(engraved, BOTTOM_FINISH_PLANE_TOLERANCE_MM);
   if (finalBoundaryEdges > 0) {
     const finalBoundaryLoops = countBoundaryLoopsAtZ(engraved, 0, BOTTOM_FINISH_PLANE_TOLERANCE_MM);
@@ -1103,7 +1184,13 @@ export async function engraveBaseText(
     );
   }
   traceMesh("[engraving] final mesh before export", engraved);
-  traceMeshComparison("[engraving] compare final before export vs base", meshData, engraved, PLANAR_PATCH_TOLERANCE_MM, comparisonTimeline);
+  traceMeshComparison(
+    "[engraving] compare final before export vs base",
+    meshData,
+    engraved,
+    PLANAR_PATCH_TOLERANCE_MM,
+    comparisonTimeline,
+  );
   summarizeComparisonTimeline(comparisonTimeline);
 
   baseGeometry.dispose();

@@ -7,6 +7,7 @@
   --color-accent: #a54f2b;
   --color-accent-soft: #d99062;
   --color-line: rgb(93 58 37 / 14%);
+
   min-height: 100vh;
   color: var(--color-fg);
   background:
@@ -158,8 +159,7 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  column-gap: 12px;
-  row-gap: 6px;
+  gap: 6px 12px;
   width: calc(100% - 124px);
   margin-top: 0;
   padding-right: 0;
@@ -251,15 +251,15 @@
   border: 1px solid rgb(38 29 22 / 16%);
   background: linear-gradient(
     180deg,
-    #ffffff 0 11%,
-    #111111 11% 22%,
-    #ffffff 22% 33%,
-    #111111 33% 44%,
-    #ffffff 44% 55%,
-    #111111 55% 66%,
-    #ffffff 66% 77%,
-    #111111 77% 88%,
-    #ffffff 88% 100%
+    #fff 0 11%,
+    #111 11% 22%,
+    #fff 22% 33%,
+    #111 33% 44%,
+    #fff 44% 55%,
+    #111 55% 66%,
+    #fff 66% 77%,
+    #111 77% 88%,
+    #fff 88% 100%
   );
   box-shadow: 0 2px 8px rgb(38 29 22 / 8%);
 }
@@ -279,14 +279,14 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 1px;
   padding: 1px;
-  background: #ffffff;
+  background: #fff;
 }
 
 .shop-breton-flag-canton i {
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  background: #111111;
+  background: #111;
   opacity: 0.88;
 }
 
@@ -521,7 +521,7 @@
 .shop-viewer-card {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
-  padding: 12px 12px 12px;
+  padding: 12px;
   min-height: 0;
 }
 
@@ -721,7 +721,9 @@
 
 .shop-workshop-title {
   gap: 10px;
+  margin: 0;
   line-height: 1.08;
+  text-align: center;
 }
 
 .shop-stats {
@@ -794,11 +796,6 @@
   height: 42px;
   margin-right: 18px;
   background: #050505;
-}
-
-.shop-workshop-title {
-  margin: 0;
-  text-align: center;
 }
 
 .shop-workshop-title-flag {
@@ -910,8 +907,7 @@
   inset: 0;
   z-index: 50;
   display: grid;
-  justify-items: end;
-  align-items: start;
+  place-items: start end;
   padding: 72px max(20px, calc((100vw - 1320px) / 2)) 24px 20px;
   background: rgb(28 22 18 / 18%);
 }
@@ -1190,8 +1186,7 @@
 .shop-order-step-stripe .shop-order-step-content {
   grid-column: 2;
   grid-row: 2;
-  align-self: end;
-  justify-self: center;
+  place-self: end center;
   width: min(100%, 640px);
 }
 
@@ -1199,8 +1194,7 @@
   grid-column: 2;
   grid-row: 4;
   align-content: start;
-  align-self: start;
-  justify-self: center;
+  place-self: start center;
   width: min(100%, 640px);
 }
 
@@ -1334,8 +1328,7 @@
 .shop-container-illustrations {
   grid-column: 1 / -1;
   position: relative;
-  align-self: center;
-  justify-self: center;
+  place-self: center center;
   width: min(92%, 300px);
   height: clamp(220px, 25vw, 350px);
   margin-top: 0;
@@ -1421,8 +1414,7 @@
 }
 
 .shop-return-generation-button {
-  align-self: end;
-  justify-self: center;
+  place-self: end center;
   width: fit-content;
   margin-top: 0;
   background: linear-gradient(135deg, #e88900, #f0a21d);
@@ -2278,8 +2270,7 @@
 
   .shop-cart-item-actions {
     grid-template-columns: auto auto auto;
-    align-items: center;
-    justify-items: start;
+    place-items: center start;
   }
 
   .shop-viewer-frame {

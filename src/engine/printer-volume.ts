@@ -39,7 +39,12 @@ export function computeVaseEnvelopeMm(params: VaseParameters): VaseEnvelope {
     }
   }
 
-  if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+  if (
+    !Number.isFinite(minX) ||
+    !Number.isFinite(minY) ||
+    !Number.isFinite(maxX) ||
+    !Number.isFinite(maxY)
+  ) {
     return { width: 0, depth: 0, height: Math.max(0, params.heightMm) };
   }
 
@@ -50,7 +55,10 @@ export function computeVaseEnvelopeMm(params: VaseParameters): VaseEnvelope {
   };
 }
 
-export function clampParamsToBuildVolume(params: VaseParameters, volume: BuildVolume): VaseParameters {
+export function clampParamsToBuildVolume(
+  params: VaseParameters,
+  volume: BuildVolume,
+): VaseParameters {
   const maxHeight = Math.max(1, volume.height);
   const maxDiameter = Math.max(1, maxPrintableDiameterMm(volume));
   const minAllowedDiameter = Math.max(params.wallThicknessMm * 2 + 2, 1);
@@ -66,7 +74,10 @@ export function clampParamsToBuildVolume(params: VaseParameters, volume: BuildVo
   };
 }
 
-export function validateParamsAgainstBuildVolume(params: VaseParameters, volume: BuildVolume): void {
+export function validateParamsAgainstBuildVolume(
+  params: VaseParameters,
+  volume: BuildVolume,
+): void {
   const envelope = computeVaseEnvelopeMm(params);
   if (envelope.height > volume.height + BUILD_VOLUME_TOLERANCE_MM) {
     throw new ValidationError(

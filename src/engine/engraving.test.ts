@@ -62,18 +62,10 @@ describe("engraving planar contour cleanup", () => {
   it("applies a real polygon offset and removes non-printable holes", () => {
     const result = offsetPlanarPolygon(
       {
-        contour: [
-          new Vector2(0, 0),
-          new Vector2(10, 0),
-          new Vector2(10, 8),
-          new Vector2(0, 8),
+        contour: [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 8), new Vector2(0, 8)],
+        holes: [
+          [new Vector2(4, 3.75), new Vector2(6, 3.75), new Vector2(6, 4.25), new Vector2(4, 4.25)],
         ],
-        holes: [[
-          new Vector2(4, 3.75),
-          new Vector2(6, 3.75),
-          new Vector2(6, 4.25),
-          new Vector2(4, 4.25),
-        ]],
       },
       0.4,
       { minFeatureMm: 0.8, sanitizeToleranceMm: 1e-3 },

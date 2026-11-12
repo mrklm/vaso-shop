@@ -77,9 +77,12 @@ const DEFAULT_PRINTER_PROFILES: PrinterProfile[] = [
 
 function mergeDefaultPrinterProfiles(savedProfiles: PrinterProfile[]): PrinterProfile[] {
   const savedByName = new Map(savedProfiles.map((profile) => [profile.name, profile]));
-  const mergedDefaults = DEFAULT_PRINTER_PROFILES.map((profile) => savedByName.get(profile.name) ?? profile);
+  const mergedDefaults = DEFAULT_PRINTER_PROFILES.map(
+    (profile) => savedByName.get(profile.name) ?? profile,
+  );
   const customProfiles = savedProfiles.filter(
-    (profile) => !DEFAULT_PRINTER_PROFILES.some((defaultProfile) => defaultProfile.name === profile.name),
+    (profile) =>
+      !DEFAULT_PRINTER_PROFILES.some((defaultProfile) => defaultProfile.name === profile.name),
   );
   return [...mergedDefaults, ...customProfiles];
 }
@@ -217,7 +220,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   deletePrinterProfile: (name) => {
     const profiles = get().printerProfiles.filter((p) => p.name !== name);
     if (profiles.length === 0) return;
-    const active = get().activePrinterProfile === name ? profiles[0].name : get().activePrinterProfile;
+    const active =
+      get().activePrinterProfile === name ? profiles[0].name : get().activePrinterProfile;
     set({ printerProfiles: profiles, activePrinterProfile: active });
     savePrinterProfiles(profiles, active, get().enforcePrinterVolume);
   },

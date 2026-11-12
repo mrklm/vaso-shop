@@ -1,7 +1,4 @@
-import {
-  logMeshDiagnostics,
-  removeDegenerateTriangles,
-} from "./mesh-cleanup";
+import { logMeshDiagnostics, removeDegenerateTriangles } from "./mesh-cleanup";
 import { appendPipelineTrace, dumpPipelineTrace, getPipelineTrace } from "./pipeline-trace";
 import type { MeshData } from "./types";
 
@@ -14,7 +11,10 @@ const STL_EXPORT_DEGENERATE_AREA_EPSILON_MM2 = 1e-12;
  */
 export function buildSTLBuffer(mesh: MeshData): ArrayBuffer {
   const cleanedMesh = removeDegenerateTriangles(mesh, STL_EXPORT_DEGENERATE_AREA_EPSILON_MM2);
-  const diagnostics = logMeshDiagnostics(`[${STL_PIPELINE_MARKER}] just before STL export`, cleanedMesh);
+  const diagnostics = logMeshDiagnostics(
+    `[${STL_PIPELINE_MARKER}] just before STL export`,
+    cleanedMesh,
+  );
   appendPipelineTrace(
     `[export] final:v=${diagnostics.vertexCount},t=${diagnostics.triangleCount},c=${diagnostics.components},nm=${diagnostics.nonManifoldEdges},be=${diagnostics.boundaryEdges},bl=${diagnostics.boundaryLoops},wt=${diagnostics.watertight ? 1 : 0}`,
   );

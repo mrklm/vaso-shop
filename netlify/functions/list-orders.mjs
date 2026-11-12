@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
 
 function readEnv(name) {
@@ -25,6 +26,12 @@ function unauthorizedResponse() {
   return jsonResponse({ error: "Acces non autorise." }, 401);
 }
 
+function secureCompare(left, right) {
+  const leftDigest = crypto.createHash("sha256").update(left, "utf8").digest();
+  const rightDigest = crypto.createHash("sha256").update(right, "utf8").digest();
+  return crypto.timingSafeEqual(leftDigest, rightDigest);
+}
+
 function isAuthorized(request) {
   const configuredToken = readEnv("ADMIN_ORDERS_TOKEN")?.trim();
   if (!configuredToken) {
@@ -37,10 +44,9 @@ function isAuthorized(request) {
     authorizationHeader?.toLowerCase().startsWith("bearer ")
       ? authorizationHeader.slice("bearer ".length).trim()
       : "";
-  const tokenFromQuery = new URL(request.url).searchParams.get("token")?.trim() ?? "";
-  const candidateToken = headerValue || bearerValue || tokenFromQuery;
+  const candidateToken = headerValue || bearerValue;
 
-  if (!candidateToken || candidateToken !== configuredToken) {
+  if (!candidateToken || !secureCompare(candidateToken, configuredToken)) {
     return { ok: false, missingConfig: false };
   }
 

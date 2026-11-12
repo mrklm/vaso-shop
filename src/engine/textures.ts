@@ -57,7 +57,10 @@ export function getLowPolyMeshResolution(params: VaseParameters): {
   const [, baseFrequency] = textureZoomToParams(zoom);
   return {
     radialSamples: Math.max(8, Math.min(params.radialSamples, Math.round(baseFrequency * 1.12))),
-    verticalSamples: Math.max(6, Math.min(params.verticalSamples, Math.round(baseFrequency * 0.84))),
+    verticalSamples: Math.max(
+      6,
+      Math.min(params.verticalSamples, Math.round(baseFrequency * 0.84)),
+    ),
   };
 }
 

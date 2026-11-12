@@ -38,10 +38,7 @@ describe("shopStore", () => {
     });
 
     useShopStore.setState({
-      entries: [
-        createEntry("entry-1", 11111111, false),
-        createEntry("entry-2", 22222222, true),
-      ],
+      entries: [createEntry("entry-1", 11111111, false), createEntry("entry-2", 22222222, true)],
       currentIndex: 0,
       selectedEntryId: null,
       selectedColorId: "",

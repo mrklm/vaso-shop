@@ -108,9 +108,9 @@ describe("analyzeWaterproofInsertCompatibility", () => {
   });
 
   it("accepts a profile above the 12,5 cl dimensions with safety clearance", () => {
-    expect(
-      analyzeWaterproofInsertCompatibility(createTwoProfileVase(103, 60, 74)).label,
-    ).toBe("Eco-Cup 12,5 cl");
+    expect(analyzeWaterproofInsertCompatibility(createTwoProfileVase(103, 60, 74)).label).toBe(
+      "Eco-Cup 12,5 cl",
+    );
   });
 
   it("rejects a borderline Eco-Cup profile without enough rigid insertion margin", () => {

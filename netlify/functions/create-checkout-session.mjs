@@ -475,6 +475,9 @@ export default async (request) => {
       payload.shippingModeId,
     );
     productPriceCents = getConfiguredProductPriceCents(shopConfig);
+    if (!Number.isFinite(productPriceCents) || productPriceCents <= 0) {
+      throw new Error("Le prix du vase n'est pas configuré. La commande est momentanément indisponible.");
+    }
     productSubtotalCents = productPriceCents * itemCount;
     shippingPriceCents = getEffectiveShippingPriceCents(
       shopConfig,
@@ -500,7 +503,6 @@ export default async (request) => {
   successUrl.searchParams.set("order_ref", orderReference);
   successUrl.searchParams.set("seed", `${firstCheckoutItem.seed}`);
   successUrl.searchParams.set("seeds", checkoutSeeds.join(","));
-  successUrl.searchParams.set("session_id", "{CHECKOUT_SESSION_ID}");
 
   const cancelUrl = new URL("checkout-cancelled.html", publicSiteUrl);
   cancelUrl.searchParams.set("order_ref", orderReference);

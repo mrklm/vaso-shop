@@ -7,6 +7,20 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.144] - 2026-11-12
+
+### Corrigé
+- N’enregistre et ne notifie une commande qu’une fois le paiement confirmé, y compris pour les paiements différés (SEPA).
+- Évite les doublons de commande et de notification Discord lorsque Stripe renvoie un événement.
+- Neutralise les mentions (@everyone, @here) contenues dans les messages clients envoyés sur Discord.
+- Refuse la création d’un paiement si le prix du vase n’est pas configuré.
+
+### Sécurité
+- Le jeton admin n’est plus accepté dans l’URL et est comparé à temps constant ; VASO-Admin ne l’envoie plus que par en-tête.
+
+### Modifié
+- Corrige les avertissements Stylelint et applique le formatage oxfmt.
+
 ## [1.1.143] - 2026-10-23
 
 ### Corrigé

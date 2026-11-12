@@ -6,23 +6,15 @@ import type { MeshData } from "./types";
 describe("STL export format", () => {
   it("generates correct binary STL structure", () => {
     const mesh: MeshData = {
-      vertices: new Float32Array([
-        0, 0, 0,
-        1, 0, 0,
-        0, 1, 0,
-        0, 0, 1,
-      ]),
-      indices: new Uint32Array([
-        0, 2, 1,
-        0, 1, 3,
-        1, 2, 3,
-        2, 0, 3,
-      ]),
+      vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]),
+      indices: new Uint32Array([0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3]),
     };
 
     const buffer = buildSTLBuffer(mesh);
     const view = new DataView(buffer);
-    const header = Array.from({ length: 80 }, (_, index) => String.fromCharCode(view.getUint8(index))).join("");
+    const header = Array.from({ length: 80 }, (_, index) =>
+      String.fromCharCode(view.getUint8(index)),
+    ).join("");
 
     expect(header).toContain("Vaso STL");
     expect(header).toContain("wt=1");

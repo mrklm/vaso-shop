@@ -278,7 +278,8 @@ function randomizeParams(
 
 function getActiveBuildVolume(): BuildVolume {
   const { printerProfiles, activePrinterProfile } = useUIStore.getState();
-  const activeProfile = printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
+  const activeProfile =
+    printerProfiles.find((profile) => profile.name === activePrinterProfile) ?? printerProfiles[0];
   return {
     width: activeProfile?.width ?? 220,
     depth: activeProfile?.depth ?? 220,
@@ -356,117 +357,164 @@ const INITIAL_GENERATION = generateCompatibleRandomParams(
 const INITIAL_SEED = INITIAL_GENERATION.seed;
 const INITIAL_PARAMS = INITIAL_GENERATION.params;
 
-export const useVaseStore = create<VaseState>()(temporal((set, get) => ({
-  params: INITIAL_PARAMS,
-  seed: INITIAL_SEED,
-  isSeedModified: false,
-  randomStyle: INITIAL_RANDOM_STYLE,
-  complexity: INITIAL_COMPLEXITY,
-  forceComplexity: INITIAL_FORCE_COMPLEXITY,
-  forceTexture: INITIAL_FORCE_TEXTURE,
+export const useVaseStore = create<VaseState>()(
+  temporal(
+    (set, get) => ({
+      params: INITIAL_PARAMS,
+      seed: INITIAL_SEED,
+      isSeedModified: false,
+      randomStyle: INITIAL_RANDOM_STYLE,
+      complexity: INITIAL_COMPLEXITY,
+      forceComplexity: INITIAL_FORCE_COMPLEXITY,
+      forceTexture: INITIAL_FORCE_TEXTURE,
 
-  setHeight: (v) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, heightMm: v }), isSeedModified: true })),
-  setWallThickness: (v) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, wallThicknessMm: v }), isSeedModified: true })),
-  setBottomThickness: (v) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, bottomThicknessMm: v }), isSeedModified: true })),
-  setRadialSamples: (v) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, radialSamples: v }), isSeedModified: true })),
-  setVerticalSamples: (v) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, verticalSamples: v }), isSeedModified: true })),
-  setScale: (v) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, scale: v }), isSeedModified: true })),
-  setPrintSafeEngraving: (v) =>
-    set((s) => ({ params: { ...s.params, printSafeEngraving: v }, isSeedModified: true })),
-
-  setProfileCount: (count) =>
-    set((s) => {
-      const current = s.params.profiles;
-      if (count <= current.length) {
-        const profiles = current.slice(0, count);
-        if (profiles.length > 0) {
-          profiles[0].zRatio = 0;
-          profiles[profiles.length - 1].zRatio = 1;
-        }
-        return {
-          params: constrainToActiveBuildVolume({ ...s.params, profiles }),
+      setHeight: (v) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, heightMm: v }),
           isSeedModified: true,
-        };
-      }
-      const newProfiles = [...current];
-      for (let i = current.length; i < count; i++) {
-        newProfiles.push(
-          createProfile({
-            zRatio: i / (count - 1),
-            diameter: 60,
-            sides: 6,
-            rotationDeg: 0,
-          }),
+        })),
+      setWallThickness: (v) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, wallThicknessMm: v }),
+          isSeedModified: true,
+        })),
+      setBottomThickness: (v) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, bottomThicknessMm: v }),
+          isSeedModified: true,
+        })),
+      setRadialSamples: (v) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, radialSamples: v }),
+          isSeedModified: true,
+        })),
+      setVerticalSamples: (v) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, verticalSamples: v }),
+          isSeedModified: true,
+        })),
+      setScale: (v) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, scale: v }),
+          isSeedModified: true,
+        })),
+      setPrintSafeEngraving: (v) =>
+        set((s) => ({ params: { ...s.params, printSafeEngraving: v }, isSeedModified: true })),
+
+      setProfileCount: (count) =>
+        set((s) => {
+          const current = s.params.profiles;
+          if (count <= current.length) {
+            const profiles = current.slice(0, count);
+            if (profiles.length > 0) {
+              profiles[0].zRatio = 0;
+              profiles[profiles.length - 1].zRatio = 1;
+            }
+            return {
+              params: constrainToActiveBuildVolume({ ...s.params, profiles }),
+              isSeedModified: true,
+            };
+          }
+          const newProfiles = [...current];
+          for (let i = current.length; i < count; i++) {
+            newProfiles.push(
+              createProfile({
+                zRatio: i / (count - 1),
+                diameter: 60,
+                sides: 6,
+                rotationDeg: 0,
+              }),
+            );
+          }
+          // Ensure first=0, last=1
+          newProfiles[0].zRatio = 0;
+          newProfiles[newProfiles.length - 1].zRatio = 1;
+          return {
+            params: constrainToActiveBuildVolume({ ...s.params, profiles: newProfiles }),
+            isSeedModified: true,
+          };
+        }),
+
+      updateProfile: (index, partial) =>
+        set((s) => {
+          const profiles = s.params.profiles.map((p, i) =>
+            i === index ? { ...p, ...partial } : p,
+          );
+          return {
+            params: constrainToActiveBuildVolume({ ...s.params, profiles }),
+            isSeedModified: true,
+          };
+        }),
+
+      toggleProfile: (_index, _enabled) => {
+        // In web version, we just adjust profile count
+      },
+
+      setTextureMode: (mode) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, textureMode: mode }),
+          isSeedModified: true,
+        })),
+      setTextureType: (t) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, textureType: t }),
+          isSeedModified: true,
+        })),
+      setTextureZoom: (z) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, textureZoom: z }),
+          isSeedModified: true,
+        })),
+      setTextureType2: (t) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, textureType2: t }),
+          isSeedModified: true,
+        })),
+      setTextureZoom2: (z) =>
+        set((s) => ({
+          params: constrainToActiveBuildVolume({ ...s.params, textureZoom2: z }),
+          isSeedModified: true,
+        })),
+      setSeed: (seed) => set({ seed }),
+      setRandomStyle: (style) => set({ randomStyle: style, isSeedModified: true }),
+      setComplexity: (level) => set({ complexity: level, isSeedModified: true }),
+      setForceComplexity: (v) => set({ forceComplexity: v, isSeedModified: true }),
+      setForceTexture: (v) => set({ forceTexture: v, isSeedModified: true }),
+      setParams: (params) =>
+        set({ params: constrainToActiveBuildVolume(params), isSeedModified: true }),
+
+      applySeed: () => {
+        const state = get();
+        const generation = generateCompatibleRandomParams(
+          state.seed,
+          state.randomStyle,
+          state.complexity,
+          state.forceComplexity,
+          state.forceTexture,
+          state.params,
         );
-      }
-      // Ensure first=0, last=1
-      newProfiles[0].zRatio = 0;
-      newProfiles[newProfiles.length - 1].zRatio = 1;
-      return { params: constrainToActiveBuildVolume({ ...s.params, profiles: newProfiles }), isSeedModified: true };
+        set({ params: generation.params, seed: generation.seed, isSeedModified: false });
+      },
+
+      randomize: () => {
+        const state = get();
+        const generation = generateCompatibleRandomParams(
+          Math.floor(Math.random() * (MAX_SEED + 1)),
+          state.randomStyle,
+          state.complexity,
+          state.forceComplexity,
+          state.forceTexture,
+          state.params,
+        );
+        set({ params: generation.params, seed: generation.seed, isSeedModified: false });
+      },
     }),
-
-  updateProfile: (index, partial) =>
-    set((s) => {
-      const profiles = s.params.profiles.map((p, i) => (i === index ? { ...p, ...partial } : p));
-      return { params: constrainToActiveBuildVolume({ ...s.params, profiles }), isSeedModified: true };
-    }),
-
-  toggleProfile: (_index, _enabled) => {
-    // In web version, we just adjust profile count
-  },
-
-  setTextureMode: (mode) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, textureMode: mode }), isSeedModified: true })),
-  setTextureType: (t) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, textureType: t }), isSeedModified: true })),
-  setTextureZoom: (z) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, textureZoom: z }), isSeedModified: true })),
-  setTextureType2: (t) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, textureType2: t }), isSeedModified: true })),
-  setTextureZoom2: (z) =>
-    set((s) => ({ params: constrainToActiveBuildVolume({ ...s.params, textureZoom2: z }), isSeedModified: true })),
-  setSeed: (seed) => set({ seed }),
-  setRandomStyle: (style) => set({ randomStyle: style, isSeedModified: true }),
-  setComplexity: (level) => set({ complexity: level, isSeedModified: true }),
-  setForceComplexity: (v) => set({ forceComplexity: v, isSeedModified: true }),
-  setForceTexture: (v) => set({ forceTexture: v, isSeedModified: true }),
-  setParams: (params) => set({ params: constrainToActiveBuildVolume(params), isSeedModified: true }),
-
-  applySeed: () => {
-    const state = get();
-    const generation = generateCompatibleRandomParams(
-      state.seed,
-      state.randomStyle,
-      state.complexity,
-      state.forceComplexity,
-      state.forceTexture,
-      state.params,
-    );
-    set({ params: generation.params, seed: generation.seed, isSeedModified: false });
-  },
-
-  randomize: () => {
-    const state = get();
-    const generation = generateCompatibleRandomParams(
-      Math.floor(Math.random() * (MAX_SEED + 1)),
-      state.randomStyle,
-      state.complexity,
-      state.forceComplexity,
-      state.forceTexture,
-      state.params,
-    );
-    set({ params: generation.params, seed: generation.seed, isSeedModified: false });
-  },
-}), {
-  limit: 50,
-  equality: (a, b) =>
-    JSON.stringify(a.params) === JSON.stringify(b.params) &&
-    a.seed === b.seed &&
-    a.isSeedModified === b.isSeedModified,
-}));
+    {
+      limit: 50,
+      equality: (a, b) =>
+        JSON.stringify(a.params) === JSON.stringify(b.params) &&
+        a.seed === b.seed &&
+        a.isSeedModified === b.isSeedModified,
+    },
+  ),
+);
