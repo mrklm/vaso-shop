@@ -83,7 +83,8 @@ function Bottle({ x }: { x: number }) {
 }
 
 function Glass({ x }: { x: number }) {
-  const { outerProfile, wallThicknessMm, bottomThicknessMm, lineHeightsMm } = SIZE_REFERENCE_GLASS;
+  const { outerProfile, wallThicknessMm, bottomThicknessMm, lineHeightsMm, flutes } =
+    SIZE_REFERENCE_GLASS;
   const geometry = useDisposable(() => {
     const innerProfile: ProfilePoint[] = outerProfile
       .filter(([, h]) => h > bottomThicknessMm)
@@ -96,9 +97,45 @@ function Glass({ x }: { x: number }) {
     ];
     return new THREE.LatheGeometry(toVectors(points), LATHE_SEGMENTS);
   }, []);
+  // Cannelures : triangles effilés posés juste au-dessus de la paroi.
+  const fluteGeometry = useDisposable(() => {
+    const nextGeometry = new THREE.BufferGeometry();
+    if (!flutes) return nextGeometry;
+    const positions: number[] = [];
+    const bottomRadius = radiusAt(outerProfile, flutes.fromMm) + 0.15;
+    const topRadius = radiusAt(outerProfile, flutes.toMm) + 0.15;
+    const halfAngle = flutes.baseWidthMm / 2 / bottomRadius;
+    for (let index = 0; index < flutes.count; index += 1) {
+      const angle = (index / flutes.count) * Math.PI * 2;
+      positions.push(
+        Math.sin(angle - halfAngle) * bottomRadius,
+        flutes.fromMm,
+        Math.cos(angle - halfAngle) * bottomRadius,
+        Math.sin(angle + halfAngle) * bottomRadius,
+        flutes.fromMm,
+        Math.cos(angle + halfAngle) * bottomRadius,
+        Math.sin(angle) * topRadius,
+        flutes.toMm,
+        Math.cos(angle) * topRadius,
+      );
+    }
+    nextGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    return nextGeometry;
+  }, []);
 
   return (
     <group position={[x, 0, 0]}>
+      {flutes && (
+        <mesh geometry={fluteGeometry} renderOrder={3}>
+          <meshBasicMaterial
+            color="#ffffff"
+            transparent
+            opacity={0.35}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
       <mesh geometry={geometry} renderOrder={2} castShadow>
         <meshPhysicalMaterial
           color="#f4fbfd"

@@ -7,6 +7,11 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.148] - 2026-12-06
+
+### Modifié
+- Comparaison de taille : le verre de référence devient le Duralex Empilable 20 cl (8,6 cm, Ø 7,1 cm), avec ses cannelures et son épaulement ; mention de marque ajoutée.
+
 ## [1.1.147] - 2026-12-06
 
 ### Modifié

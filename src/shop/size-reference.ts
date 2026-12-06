@@ -21,8 +21,16 @@ export interface GlassReference extends SizeReferenceObject {
   wallThicknessMm: number;
   /** Épaisseur du fond. */
   bottomThicknessMm: number;
-  /** Hauteurs des traits visibles (bague, fond épais, bord), soulignés à l'affichage. */
+  /** Hauteurs des traits visibles (épaulement, fond épais, bord), soulignés à l'affichage. */
   lineHeightsMm: readonly number[];
+  /** Cannelures verticales de la partie basse, s'effilant vers le haut. */
+  flutes?: {
+    count: number;
+    fromMm: number;
+    toMm: number;
+    /** Largeur d'une cannelure à sa base. */
+    baseWidthMm: number;
+  };
 }
 
 /**
@@ -62,37 +70,37 @@ export const SIZE_REFERENCE_BOTTLE: SizeReferenceObject = {
 };
 
 /**
- * Verre Duralex Gigogne 16 cl, le verre de cantine français :
- * 69 mm de haut, 71 mm de diamètre au bord, pied d'environ 44 mm.
- * Profil relevé sur photo : panse arrondie, bague d'empilement à mi-hauteur,
- * partie haute presque droite et bord légèrement évasé.
+ * Verre Duralex Empilable 20 cl, le verre de cantine français :
+ * 86 mm de haut, 71 mm de diamètre au bord (cotes Duralex).
+ * Profil relevé sur la cote du fabricant : partie basse cannelée presque droite,
+ * épaulement d'empilement vers 40 mm, partie haute légèrement évasée.
  */
 export const SIZE_REFERENCE_GLASS: GlassReference = {
-  label: "Verre Duralex Gigogne 16 cl",
-  heightMm: 69,
+  label: "Verre Duralex Empilable 20 cl",
+  heightMm: 86,
   wallThicknessMm: 2.2,
-  bottomThicknessMm: 9,
+  bottomThicknessMm: 7,
   outerProfile: [
     [0, 0],
-    [21.5, 0],
-    [22.6, 0.6],
-    [24, 2.2],
-    // Panse arrondie qui s'élargit depuis le pied.
-    [27.5, 7.7],
-    [30.5, 15],
-    [32.5, 22.5],
-    [34, 30],
-    [34.6, 36],
-    // Bague d'empilement, légèrement en relief.
-    [35.3, 36.6],
-    [35.3, 39.4],
-    [34.8, 40],
-    // Partie haute presque droite, bord légèrement évasé et arrondi.
-    [35, 50],
-    [35.2, 60],
-    [35.5, 67.5],
-    [35.4, 68.6],
-    [35, 69],
+    [26.5, 0],
+    [27.8, 0.8],
+    [28.6, 2.2],
+    [29.2, 5],
+    // Partie basse cannelée.
+    [29.6, 15],
+    [30.2, 30],
+    [30.9, 37.4],
+    // Épaulement d'empilement.
+    [32, 40],
+    [33.4, 42.6],
+    [33.7, 44],
+    // Partie haute légèrement évasée, bord arrondi.
+    [34.4, 60],
+    [35, 75],
+    [35.5, 85.2],
+    [35.3, 86],
+    [34.8, 86],
   ],
-  lineHeightsMm: [9, 36.6, 39.4, 67.5],
+  lineHeightsMm: [5.5, 37.4, 43.8, 85.2],
+  flutes: { count: 24, fromMm: 5.5, toMm: 36, baseWidthMm: 3 },
 };

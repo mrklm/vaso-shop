@@ -1776,6 +1776,11 @@ function App() {
               <p className="shop-size-compare-note">
                 Les trois objets sont posés sur la même table, à la même échelle. Faites glisser
                 pour tourner autour de la scène.
+                <br />
+                <small>
+                  Duralex est une marque de son propriétaire, citée uniquement comme repère de
+                  taille, sans lien avec l’Atelier VASO.
+                </small>
               </p>
             </section>
           </div>
