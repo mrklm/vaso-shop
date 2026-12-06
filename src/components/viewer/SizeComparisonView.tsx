@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo } from "react";
+import { Canvas, useLoader, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { MeshData, VaseParameters } from "../../engine/types";
@@ -9,12 +9,20 @@ import {
   SIZE_REFERENCE_GLASS,
   type ProfilePoint,
 } from "../../shop/size-reference";
+import brickWallUrl from "../../assets/shop/brique-blanche.jpg";
 
 const LATHE_SEGMENTS = 64;
 const OBJECT_GAP_MM = 45;
 const CAMERA_FOV = 30;
 const TABLE_THICKNESS_MM = 28;
 const TABLE_DEPTH_MM = 460;
+/** Largeur réelle couverte par la photo de briques (environ 17 rangs de 65 mm). */
+const BRICK_TILE_MM = 1100;
+/** Le mur est placé à environ 3,5 m derrière la table pour donner de la profondeur. */
+const WALL_DISTANCE_MM = 3500;
+const WALL_WIDTH_MM = 11000;
+const FLOOR_LEVEL_MM = -750;
+const WALL_TOP_MM = 2600;
 
 export interface SizeComparisonViewProps {
   params: VaseParameters;
@@ -62,9 +70,9 @@ function Bottle({ x }: { x: number }) {
   return (
     <mesh geometry={geometry} position={[x, 0, 0]} renderOrder={2} castShadow>
       <meshPhysicalMaterial
-        color="#eef6f1"
+        color="#a9bdb2"
         transparent
-        opacity={0.32}
+        opacity={0.42}
         roughness={0.04}
         clearcoat={1}
         side={THREE.DoubleSide}
@@ -153,6 +161,40 @@ function Vase({
   );
 }
 
+/** Mur de briques blanches derrière la table. */
+function BrickWall() {
+  const sourceTexture = useLoader(THREE.TextureLoader, brickWallUrl);
+  const wallHeight = WALL_TOP_MM - FLOOR_LEVEL_MM;
+  const texture = useDisposable(() => {
+    const nextTexture = sourceTexture.clone();
+    nextTexture.colorSpace = THREE.SRGBColorSpace;
+    // Répétition en miroir : masque les raccords de la photo, qui n'est pas raccordable.
+    nextTexture.wrapS = THREE.MirroredRepeatWrapping;
+    nextTexture.wrapT = THREE.MirroredRepeatWrapping;
+    nextTexture.repeat.set(WALL_WIDTH_MM / BRICK_TILE_MM, wallHeight / BRICK_TILE_MM);
+    nextTexture.anisotropy = 4;
+    nextTexture.needsUpdate = true;
+    return nextTexture;
+  }, [sourceTexture]);
+
+  return (
+    <>
+      <mesh position={[0, FLOOR_LEVEL_MM + wallHeight / 2, -WALL_DISTANCE_MM]}>
+        <planeGeometry args={[WALL_WIDTH_MM, wallHeight]} />
+        <meshStandardMaterial map={texture} roughness={0.95} />
+      </mesh>
+      {/* Sol entre la table et le mur. */}
+      <mesh
+        position={[0, FLOOR_LEVEL_MM, -WALL_DISTANCE_MM / 2 + 1000]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <planeGeometry args={[WALL_WIDTH_MM, WALL_DISTANCE_MM + 2000]} />
+        <meshStandardMaterial color="#cbbba6" roughness={0.9} />
+      </mesh>
+    </>
+  );
+}
+
 function FitCamera({ widthMm, heightMm }: { widthMm: number; heightMm: number }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
@@ -205,10 +247,12 @@ export function SizeComparisonView({
       <Canvas
         dpr={[1, 2]}
         shadows
-        camera={{ fov: CAMERA_FOV, near: 1, far: 5000, position: [0, 200, 900] }}
+        camera={{ fov: CAMERA_FOV, near: 1, far: 20000, position: [0, 200, 900] }}
         style={{ background: "#f3ece2" }}
       >
         <FitCamera widthMm={sceneWidth} heightMm={sceneHeight} />
+        {/* Léger voile atmosphérique : le mur lointain paraît plus doux que les objets. */}
+        <fog attach="fog" args={["#f3ece2", 1800, 7500]} />
         <ambientLight intensity={0.45} />
         <hemisphereLight args={["#fff8ee", "#d8c2a6", 0.5]} />
         <directionalLight
@@ -226,6 +270,10 @@ export function SizeComparisonView({
           shadow-camera-bottom={-600}
         />
         <directionalLight position={[300, 200, -200]} intensity={0.35} />
+
+        <Suspense fallback={null}>
+          <BrickWall />
+        </Suspense>
 
         <group position={[-sceneCenterX, 0, 0]}>
           <mesh position={[sceneCenterX, -TABLE_THICKNESS_MM / 2, 0]} receiveShadow>
@@ -245,7 +293,9 @@ export function SizeComparisonView({
           enableDamping
           dampingFactor={0.1}
           minDistance={250}
-          maxDistance={2200}
+          maxDistance={1300}
+          minAzimuthAngle={THREE.MathUtils.degToRad(-60)}
+          maxAzimuthAngle={THREE.MathUtils.degToRad(60)}
           minPolarAngle={THREE.MathUtils.degToRad(35)}
           maxPolarAngle={THREE.MathUtils.degToRad(88)}
         />

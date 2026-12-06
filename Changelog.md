@@ -7,6 +7,11 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.147] - 2026-12-06
+
+### Modifié
+- Comparaison de taille : mur de briques blanches en fond, à environ 3,5 m derrière la table (sol et léger voile pour la profondeur) ; bouteille légèrement teintée pour rester visible.
+
 ## [1.1.146] - 2026-12-06
 
 ### Modifié
