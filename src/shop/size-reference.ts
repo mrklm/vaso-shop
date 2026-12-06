@@ -21,6 +21,8 @@ export interface GlassReference extends SizeReferenceObject {
   wallThicknessMm: number;
   /** Épaisseur du fond. */
   bottomThicknessMm: number;
+  /** Hauteurs des traits visibles (bague, fond épais, bord), soulignés à l'affichage. */
+  lineHeightsMm: readonly number[];
 }
 
 /**
@@ -61,27 +63,36 @@ export const SIZE_REFERENCE_BOTTLE: SizeReferenceObject = {
 
 /**
  * Verre Duralex Gigogne 16 cl, le verre de cantine français :
- * 69 mm de haut, 71 mm de diamètre au bord.
+ * 69 mm de haut, 71 mm de diamètre au bord, pied d'environ 44 mm.
+ * Profil relevé sur photo : panse arrondie, bague d'empilement à mi-hauteur,
+ * partie haute presque droite et bord légèrement évasé.
  */
 export const SIZE_REFERENCE_GLASS: GlassReference = {
   label: "Verre Duralex Gigogne 16 cl",
   heightMm: 69,
-  wallThicknessMm: 2.5,
-  bottomThicknessMm: 8,
+  wallThicknessMm: 2.2,
+  bottomThicknessMm: 9,
   outerProfile: [
     [0, 0],
-    [24, 0],
-    [25.7, 1.7],
-    [28, 6.9],
-    [31.1, 17.2],
-    [33.3, 27.6],
-    // Bague caractéristique du Gigogne.
-    [34.3, 34.5],
-    [35, 35.4],
-    [35, 37.1],
-    [35.1, 44.9],
-    [35.5, 56.9],
-    [35.5, 65.5],
-    [35.1, 69],
+    [21.5, 0],
+    [22.6, 0.6],
+    [24, 2.2],
+    // Panse arrondie qui s'élargit depuis le pied.
+    [27.5, 7.7],
+    [30.5, 15],
+    [32.5, 22.5],
+    [34, 30],
+    [34.6, 36],
+    // Bague d'empilement, légèrement en relief.
+    [35.3, 36.6],
+    [35.3, 39.4],
+    [34.8, 40],
+    // Partie haute presque droite, bord légèrement évasé et arrondi.
+    [35, 50],
+    [35.2, 60],
+    [35.5, 67.5],
+    [35.4, 68.6],
+    [35, 69],
   ],
+  lineHeightsMm: [9, 36.6, 39.4, 67.5],
 };

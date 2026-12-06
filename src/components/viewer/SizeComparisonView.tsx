@@ -75,7 +75,7 @@ function Bottle({ x }: { x: number }) {
 }
 
 function Glass({ x }: { x: number }) {
-  const { outerProfile, wallThicknessMm, bottomThicknessMm } = SIZE_REFERENCE_GLASS;
+  const { outerProfile, wallThicknessMm, bottomThicknessMm, lineHeightsMm } = SIZE_REFERENCE_GLASS;
   const geometry = useDisposable(() => {
     const innerProfile: ProfilePoint[] = outerProfile
       .filter(([, h]) => h > bottomThicknessMm)
@@ -90,17 +90,26 @@ function Glass({ x }: { x: number }) {
   }, []);
 
   return (
-    <mesh geometry={geometry} position={[x, 0, 0]} renderOrder={2} castShadow>
-      <meshPhysicalMaterial
-        color="#f4fbfd"
-        transparent
-        opacity={0.3}
-        roughness={0.04}
-        clearcoat={1}
-        side={THREE.DoubleSide}
-        depthWrite={false}
-      />
-    </mesh>
+    <group position={[x, 0, 0]}>
+      <mesh geometry={geometry} renderOrder={2} castShadow>
+        <meshPhysicalMaterial
+          color="#f4fbfd"
+          transparent
+          opacity={0.3}
+          roughness={0.04}
+          clearcoat={1}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Traits caractéristiques du verre : reflets de la bague, du fond épais et du bord. */}
+      {lineHeightsMm.map((height) => (
+        <mesh key={height} position={[0, height, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={3}>
+          <torusGeometry args={[radiusAt(outerProfile, height) + 0.05, 0.28, 6, LATHE_SEGMENTS]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.6} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 

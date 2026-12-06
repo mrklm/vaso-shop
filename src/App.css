@@ -955,7 +955,7 @@
 }
 
 .shop-size-compare-button {
-  justify-self: start;
+  justify-self: center;
   width: fit-content;
 }
 
@@ -971,9 +971,9 @@
 
 .shop-size-compare-modal {
   display: grid;
-  gap: 14px;
-  width: min(980px, 100%);
-  max-height: calc(100vh - 40px);
+  gap: 12px;
+  width: min(900px, 100%);
+  max-height: calc(100dvh - 40px);
   box-sizing: border-box;
   padding: 22px;
   overflow: auto;
@@ -985,8 +985,7 @@
 
 .shop-size-compare-canvas {
   position: relative;
-  height: min(62vh, 560px);
-  min-height: 280px;
+  height: clamp(220px, calc(100dvh - 330px), 500px);
   overflow: hidden;
   border-radius: 18px;
   background: #f3ece2;
@@ -1041,7 +1040,7 @@
   }
 
   .shop-size-compare-canvas {
-    height: 52vh;
+    height: clamp(200px, calc(100dvh - 330px), 420px);
   }
 
   .shop-size-compare-legend {

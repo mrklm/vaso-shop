@@ -7,6 +7,12 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.146] - 2026-12-06
+
+### Modifié
+- Comparaison de taille : profil du verre Gigogne affiné d'après photo (panse, bague d'empilement, fond épais, bord), avec ses traits caractéristiques ; bouton centré ; fenêtre ajustée pour tenir à l'écran sans défilement.
+- Pied de page : « © 2026 Atelier VASO · mrKlm ».
+
 ## [1.1.145] - 2026-11-13
 
 ### Ajouté

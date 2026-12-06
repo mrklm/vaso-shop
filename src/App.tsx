@@ -2866,7 +2866,7 @@ function App() {
           <a href={`${LEGAL_PAGE_BASE_URL}mentions-legales.html`}>Mentions légales</a>
           <a href={`${LEGAL_PAGE_BASE_URL}confidentialite.html`}>Confidentialité</a>
         </nav>
-        <p>© 2026 Atelier VASO · Clément Morel EI</p>
+        <p>© 2026 Atelier VASO · mrKlm</p>
       </footer>
     </div>
   );
