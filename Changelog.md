@@ -7,6 +7,11 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.149] - 2026-12-06
+
+### Corrigé
+- Reformule la mention de marque sous la comparaison de taille.
+
 ## [1.1.148] - 2026-12-06
 
 ### Modifié

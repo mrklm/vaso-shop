@@ -1778,8 +1778,8 @@ function App() {
                 pour tourner autour de la scène.
                 <br />
                 <small>
-                  Duralex est une marque de son propriétaire, citée uniquement comme repère de
-                  taille, sans lien avec l’Atelier VASO.
+                  Duralex® est une marque déposée. Ce verre sert uniquement de repère de taille,
+                  sans lien avec l’Atelier VASO.
                 </small>
               </p>
             </section>
