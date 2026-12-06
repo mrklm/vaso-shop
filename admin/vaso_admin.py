@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import hashlib
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
@@ -71,6 +72,8 @@ ADMIN_SETTINGS_PATH = REPO_ROOT / "admin" / ".vaso_admin_settings.json"
 PUBLISH_PATHS = ["public/config/shop-config.json", "public/images/hero", "public/images/containers", "admin"]
 DEFAULT_ORDERS_API_URL = "https://vaso-shop.netlify.app/.netlify/functions/list-orders"
 DEFAULT_DISCORD_TEST_API_URL = "https://vaso-shop.netlify.app/.netlify/functions/send-discord-test"
+DEFAULT_WITHDRAWALS_API_URL = "https://vaso-shop.netlify.app/.netlify/functions/admin-withdrawals"
+SHOP_RETURN_ADDRESS = "Atelier VASO - Clément Morel EI, 8 La Musse, 35610 Sougeal"
 DEFAULT_HERO_TRANSITION_MS = 8200
 DEFAULT_HERO_FADE_IN_MS = 3200
 DEFAULT_HERO_FADE_OUT_MS = 3200
@@ -300,6 +303,7 @@ class VasoAdminApp(tk.Tk):
             self.session_auth_status_var.set("Token Netlify mémorisé")
         self.admin_access_password_hash = self.settings_data.get("admin_access_password_hash", "")
         self.orders_data: list[dict] = []
+        self.withdrawals_data: list[dict] = []
 
         self.active_theme = THEMES[self.theme_name_var.get()] if self.theme_name_var.get() in THEMES else next(iter(THEMES.values()))
         self.hero_preview_photo = None
@@ -458,6 +462,7 @@ class VasoAdminApp(tk.Tk):
         self.hero_frame = ttk.Frame(notebook, padding=8)
         self.containers_frame = ttk.Frame(notebook, padding=8)
         self.orders_frame = ttk.Frame(notebook, padding=8)
+        self.withdrawals_frame = ttk.Frame(notebook, padding=8)
         self.publish_frame = ttk.Frame(notebook, padding=8)
 
         notebook.add(self.general_frame, text="Boutique")
@@ -469,6 +474,7 @@ class VasoAdminApp(tk.Tk):
         notebook.add(self.hero_frame, text="Hero")
         notebook.add(self.containers_frame, text="Contenants")
         notebook.add(self.orders_frame, text="Commandes")
+        notebook.add(self.withdrawals_frame, text="Rétractations")
         notebook.add(self.publish_frame, text="Publication")
 
         self.build_general_tab()
@@ -480,6 +486,7 @@ class VasoAdminApp(tk.Tk):
         self.build_hero_tab()
         self.build_containers_tab()
         self.build_orders_tab()
+        self.build_withdrawals_tab()
         self.build_publish_tab()
 
         self.tk_text_widgets = [
@@ -491,6 +498,7 @@ class VasoAdminApp(tk.Tk):
             self.color_preview_note_text,
             self.contact_email_body_text,
             self.orders_detail_text,
+            self.withdrawals_detail_text,
             self.output_text,
             self.shipping_unsupported_text,
         ]
@@ -498,6 +506,7 @@ class VasoAdminApp(tk.Tk):
             self.colors_listbox,
             self.hero_listbox,
             self.orders_listbox,
+            self.withdrawals_listbox,
             self.shipping_countries_listbox,
             self.shipping_options_listbox,
             self.containers_listbox,
@@ -1173,6 +1182,58 @@ class VasoAdminApp(tk.Tk):
             text="Exporter fiche de production",
             command=self.export_selected_order_production_sheet,
         ).pack(side="left", padx=(8, 0))
+
+    def build_withdrawals_tab(self) -> None:
+        frame = self.withdrawals_frame
+        frame.columnconfigure(1, weight=1)
+        frame.rowconfigure(1, weight=1)
+
+        header = ttk.Frame(frame)
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        header.columnconfigure(0, weight=1)
+        ttk.Label(
+            header,
+            text=(
+                "Déclarations envoyées depuis « Renoncer au contrat ici ». Envoyez l'accusé de "
+                "réception rapidement (24 à 48 h), puis marquez-le comme envoyé. "
+                "Le token Netlify de l'onglet Commandes est utilisé."
+            ),
+            justify="left",
+            wraplength=640,
+        ).grid(row=0, column=0, sticky="w")
+        ttk.Button(header, text="Rafraichir", command=self.refresh_withdrawals).grid(
+            row=0, column=1, sticky="e", padx=(10, 0)
+        )
+
+        left = ttk.Frame(frame)
+        left.grid(row=1, column=0, sticky="nsew", padx=(0, 12))
+        left.rowconfigure(1, weight=1)
+        right = ttk.Frame(frame)
+        right.grid(row=1, column=1, sticky="nsew")
+        right.columnconfigure(0, weight=1)
+        right.rowconfigure(1, weight=1)
+
+        ttk.Label(left, text="Demandes recues").grid(row=0, column=0, sticky="w", pady=(0, 4))
+        self.withdrawals_listbox = tk.Listbox(left, width=46, exportselection=False)
+        self.withdrawals_listbox.grid(row=1, column=0, sticky="nsew")
+        self.withdrawals_listbox.bind("<<ListboxSelect>>", lambda _event: self.load_selected_withdrawal())
+
+        ttk.Label(right, text="Accusé de réception à envoyer").grid(row=0, column=0, sticky="w", pady=(0, 4))
+        self.withdrawals_detail_text = tk.Text(right, height=18, wrap="word")
+        self.withdrawals_detail_text.grid(row=1, column=0, sticky="nsew")
+        actions = ttk.Frame(right)
+        actions.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        ttk.Button(actions, text="Ouvrir dans Gmail", command=self.open_withdrawal_ack_in_gmail).pack(side="left")
+        ttk.Button(actions, text="Autre messagerie", command=self.open_withdrawal_ack_mailto).pack(
+            side="left", padx=(8, 0)
+        )
+        ttk.Button(actions, text="Copier le texte", command=self.copy_withdrawal_ack).pack(side="left", padx=(8, 0))
+        ttk.Button(actions, text="Marquer accusé envoyé", command=lambda: self.mark_withdrawal_ack(True)).pack(
+            side="left", padx=(8, 0)
+        )
+        ttk.Button(actions, text="Annuler le marquage", command=lambda: self.mark_withdrawal_ack(False)).pack(
+            side="left", padx=(8, 0)
+        )
 
     def build_publish_tab(self) -> None:
         frame = self.publish_frame
@@ -2781,6 +2842,192 @@ class VasoAdminApp(tk.Tk):
         message = payload.get("message", "Message de test Discord envoye.") if isinstance(payload, dict) else "Message de test Discord envoye."
         self.log(message)
         messagebox.showinfo("VASO-Admin", message)
+
+    def build_withdrawals_api_url(self) -> str:
+        api_url = self.orders_api_url_var.get().strip() or DEFAULT_ORDERS_API_URL
+        parsed_url = urllib_parse.urlsplit(api_url)
+        if not parsed_url.path.endswith("list-orders"):
+            return DEFAULT_WITHDRAWALS_API_URL
+
+        path = parsed_url.path[: -len("list-orders")] + "admin-withdrawals"
+        return urllib_parse.urlunsplit((parsed_url.scheme, parsed_url.netloc, path, "", ""))
+
+    def call_withdrawals_api(self, method: str, body: dict | None = None) -> dict | None:
+        api_token = self.get_session_admin_token()
+        if not api_token:
+            return None
+
+        headers = {
+            "x-admin-orders-token": api_token,
+            "Authorization": f"Bearer {api_token}",
+            "Accept": "application/json",
+        }
+        data = None
+        if body is not None:
+            headers["Content-Type"] = "application/json; charset=utf-8"
+            data = json.dumps(body).encode("utf-8")
+
+        request = urllib_request.Request(self.build_withdrawals_api_url(), headers=headers, data=data, method=method)
+        try:
+            with urllib_request.urlopen(request, timeout=20) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib_error.HTTPError as error:
+            message = error.read().decode("utf-8", errors="replace").strip() or f"HTTP {error.code}"
+            self.log(f"Erreur API rétractations : {message}")
+            if error.code == 401:
+                self.session_admin_token = ""
+                self.session_auth_status_var.set("Token Netlify refusé")
+            messagebox.showerror("VASO-Admin", f"Échec de l'opération sur les rétractations.\n{message}")
+            return None
+        except (urllib_error.URLError, TimeoutError, json.JSONDecodeError) as error:
+            self.log(f"Erreur API rétractations : {error}")
+            messagebox.showerror("VASO-Admin", f"Échec de l'opération sur les rétractations.\n{error}")
+            return None
+
+        return payload if isinstance(payload, dict) else None
+
+    def refresh_withdrawals(self) -> None:
+        payload = self.call_withdrawals_api("GET")
+        if payload is None:
+            return
+
+        self.withdrawals_data = [entry for entry in payload.get("withdrawals", []) if isinstance(entry, dict)]
+        self.withdrawals_listbox.delete(0, "end")
+        pending_count = 0
+        for withdrawal in self.withdrawals_data:
+            is_pending = withdrawal.get("status") != "ack_sent"
+            pending_count += 1 if is_pending else 0
+            submitted_at = self.format_paris_datetime(withdrawal.get("submittedAt"))
+            name = f"{withdrawal.get('lastName', '')} {withdrawal.get('firstName', '')}".strip()
+            reference = (
+                withdrawal.get("orderRef") or withdrawal.get("matchedOrderRef") or withdrawal.get("orderEmail", "")
+            )
+            status = "À TRAITER" if is_pending else "accusé envoyé"
+            self.withdrawals_listbox.insert("end", f"[{status}] {submitted_at} | {name} | {reference}")
+
+        self.write_text(
+            self.withdrawals_detail_text,
+            "Selectionnez une demande dans la liste." if self.withdrawals_data else "Aucune demande de rétractation.",
+        )
+        self.log(f"Rétractations rechargées : {len(self.withdrawals_data)} dont {pending_count} à traiter")
+
+    def format_paris_datetime(self, value: object) -> str:
+        try:
+            parsed = datetime.fromisoformat(f"{value}".replace("Z", "+00:00"))
+        except ValueError:
+            return f"{value or ''}"
+        try:
+            from zoneinfo import ZoneInfo
+
+            return parsed.astimezone(ZoneInfo("Europe/Paris")).strftime("%d/%m/%Y à %H:%M")
+        except Exception:  # base de fuseaux horaires absente : on garde l'heure UTC
+            return parsed.strftime("%d/%m/%Y à %H:%M UTC")
+
+    def get_selected_withdrawal(self) -> dict | None:
+        selection = self.withdrawals_listbox.curselection()
+        if not selection or selection[0] >= len(self.withdrawals_data):
+            messagebox.showinfo("VASO-Admin", "Selectionnez d'abord une demande de rétractation.")
+            return None
+        return self.withdrawals_data[selection[0]]
+
+    def build_withdrawal_ack(self, withdrawal: dict) -> tuple[str, str, str]:
+        recipient = f"{withdrawal.get('ackEmail', '')}".strip()
+        subject = "Accusé de réception de votre rétractation - Atelier VASO"
+        submitted_at = self.format_paris_datetime(withdrawal.get("submittedAt"))
+        body = "\n".join(
+            [
+                "Bonjour,",
+                "",
+                (
+                    "Nous accusons réception de votre déclaration de rétractation, envoyée le "
+                    f"{submitted_at} (heure de Paris) depuis notre site."
+                ),
+                "",
+                "Contenu de votre déclaration :",
+                "----------------------------------------",
+                f"{withdrawal.get('declarationText', '')}".strip(),
+                "----------------------------------------",
+                "",
+                (
+                    "Merci de nous retourner le ou les vases concernés, soigneusement emballés, au plus tard "
+                    "14 jours après l'envoi de votre déclaration, à l'adresse suivante :"
+                ),
+                SHOP_RETURN_ADDRESS,
+                "Les frais de retour restent à votre charge. Nous vous conseillons un envoi suivi.",
+                "",
+                (
+                    "Le remboursement des sommes versées (frais de livraison initiaux compris, dans la limite "
+                    "du mode standard le moins coûteux) sera effectué sur le moyen de paiement utilisé, au plus "
+                    "tard 14 jours après réception de votre déclaration. Il pourra être différé jusqu'à la "
+                    "réception du vase ou de la preuve de son expédition."
+                ),
+                "",
+                "Cordialement,",
+                "L'Atelier VASO",
+                "Clément Morel EI - ateliervaso@gmail.com - 07 44 80 96 27",
+            ]
+        )
+        return recipient, subject, body
+
+    def load_selected_withdrawal(self) -> None:
+        selection = self.withdrawals_listbox.curselection()
+        if not selection or selection[0] >= len(self.withdrawals_data):
+            return
+        withdrawal = self.withdrawals_data[selection[0]]
+        recipient, subject, body = self.build_withdrawal_ack(withdrawal)
+        status_line = (
+            f"Accusé marqué envoyé le {self.format_paris_datetime(withdrawal.get('ackSentAt'))}"
+            if withdrawal.get("status") == "ack_sent"
+            else "Accusé de réception NON envoyé"
+        )
+        matched = withdrawal.get("matchedOrderRef") or "aucune commande retrouvée automatiquement (à vérifier)"
+        self.write_text(
+            self.withdrawals_detail_text,
+            f"{status_line}\nCommande rapprochée : {matched}\n\nÀ : {recipient}\nObjet : {subject}\n\n{body}",
+        )
+
+    def open_withdrawal_ack_in_gmail(self) -> None:
+        withdrawal = self.get_selected_withdrawal()
+        if not withdrawal:
+            return
+        recipient, subject, body = self.build_withdrawal_ack(withdrawal)
+        query = urllib_parse.urlencode({"view": "cm", "fs": "1", "to": recipient, "su": subject, "body": body})
+        webbrowser.open(f"https://mail.google.com/mail/?{query}")
+        self.log(f"Brouillon Gmail ouvert pour {withdrawal.get('withdrawalId', '')}")
+
+    def open_withdrawal_ack_mailto(self) -> None:
+        withdrawal = self.get_selected_withdrawal()
+        if not withdrawal:
+            return
+        recipient, subject, body = self.build_withdrawal_ack(withdrawal)
+        query = urllib_parse.urlencode({"subject": subject, "body": body}, quote_via=urllib_parse.quote)
+        webbrowser.open(f"mailto:{urllib_parse.quote(recipient, safe='@')}?{query}")
+
+    def copy_withdrawal_ack(self) -> None:
+        withdrawal = self.get_selected_withdrawal()
+        if not withdrawal:
+            return
+        recipient, subject, body = self.build_withdrawal_ack(withdrawal)
+        self.clipboard_clear()
+        self.clipboard_append(f"À : {recipient}\nObjet : {subject}\n\n{body}")
+        self.log("Accusé de réception copié dans le presse-papiers.")
+
+    def mark_withdrawal_ack(self, ack_sent: bool) -> None:
+        withdrawal = self.get_selected_withdrawal()
+        if not withdrawal:
+            return
+        if ack_sent and not messagebox.askyesno(
+            "VASO-Admin", "Confirmez-vous avoir envoyé l'accusé de réception au client ?"
+        ):
+            return
+        selection = self.withdrawals_listbox.curselection()
+        payload = self.call_withdrawals_api("POST", {"withdrawalId": withdrawal.get("withdrawalId"), "ackSent": ack_sent})
+        if payload is None:
+            return
+        self.refresh_withdrawals()
+        if selection and selection[0] < len(self.withdrawals_data):
+            self.withdrawals_listbox.selection_set(selection[0])
+            self.load_selected_withdrawal()
 
     def prompt_session_admin_token(self) -> None:
         token = simpledialog.askstring(

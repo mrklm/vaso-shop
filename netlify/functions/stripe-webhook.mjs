@@ -204,6 +204,8 @@ function normalizeCheckoutSession(session) {
     relayPostalCode: metadata.relay_postal_code ?? null,
     relayCity: metadata.relay_city ?? null,
     relayCountry: metadata.relay_country ?? null,
+    termsAccepted: metadata.terms_accepted ?? null,
+    termsVersion: metadata.terms_version ?? null,
     amountTotal: session.amount_total ?? null,
     currency: session.currency ?? null,
     checkoutStatus: session.status ?? null,

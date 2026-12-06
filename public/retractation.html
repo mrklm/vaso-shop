@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Renoncer au contrat · Atelier VASO</title>
+    <link rel="stylesheet" href="./legal.css" />
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Atelier VASO · Droit de rétractation</p>
+      <h1>Renoncer au contrat</h1>
+
+      <section id="withdrawal-intro">
+        <p>
+          Vous disposez de <strong>14 jours à compter de la réception</strong> de votre commande
+          pour vous rétracter, sans avoir à motiver votre décision. Remplissez le formulaire
+          ci-dessous puis cliquez sur « Confirmer la rétractation ».
+        </p>
+        <p>
+          Vous recevrez un accusé de réception par e-mail. Il vous suffira ensuite de nous
+          retourner le ou les vases dans les 14 jours, à vos frais. Les modalités complètes sont
+          décrites dans nos
+          <a href="./cgv.html#retractation">conditions générales de vente</a>.
+        </p>
+      </section>
+
+      <form id="withdrawal-form" novalidate>
+        <div class="field-row">
+          <label>
+            Nom *
+            <input name="lastName" autocomplete="family-name" required maxlength="120" />
+          </label>
+          <label>
+            Prénom *
+            <input name="firstName" autocomplete="given-name" required maxlength="120" />
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label>
+            Référence de commande
+            <small>Indiquée après le paiement (ex. VSO-00012345-…)</small>
+            <input name="orderRef" maxlength="80" />
+          </label>
+          <label>
+            E-mail utilisé pour la commande
+            <small>Si vous n'avez pas la référence</small>
+            <input name="orderEmail" type="email" autocomplete="email" maxlength="160" />
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label>
+            Date de commande
+            <input name="orderDate" type="date" />
+          </label>
+          <label>
+            Date de réception
+            <input name="receivedDate" type="date" />
+          </label>
+        </div>
+
+        <label>
+          Article(s) concerné(s)
+          <small>Laissez vide si vous renoncez à toute la commande (ex. « Vase N° 12345678 »)</small>
+          <input name="items" maxlength="500" />
+        </label>
+
+        <label>
+          Message (facultatif)
+          <textarea name="message" maxlength="1000"></textarea>
+        </label>
+
+        <label>
+          E-mail pour recevoir l'accusé de réception *
+          <input name="ackEmail" type="email" autocomplete="email" required maxlength="160" />
+        </label>
+
+        <div class="honeypot" aria-hidden="true">
+          <label>
+            Ne pas remplir
+            <input name="website" tabindex="-1" autocomplete="off" />
+          </label>
+        </div>
+
+        <p class="error" id="withdrawal-error" role="alert" hidden></p>
+
+        <div class="actions">
+          <button class="button" type="submit" id="withdrawal-submit">
+            Confirmer la rétractation
+          </button>
+        </div>
+      </form>
+
+      <section id="withdrawal-done" hidden>
+        <div class="box">
+          <p><strong>Votre déclaration de rétractation a bien été envoyée.</strong></p>
+          <p>
+            L'Atelier VASO vous adressera un accusé de réception par e-mail. Conservez dès
+            maintenant une copie de votre déclaration (impression, PDF ou fichier texte).
+          </p>
+        </div>
+        <pre class="declaration" id="withdrawal-declaration"></pre>
+        <div class="actions">
+          <button class="button" type="button" id="withdrawal-print">
+            Imprimer ou enregistrer en PDF
+          </button>
+          <button class="button button-secondary" type="button" id="withdrawal-download">
+            Télécharger la déclaration (.txt)
+          </button>
+        </div>
+      </section>
+
+      <nav class="nav" aria-label="Informations légales">
+        <a href="./">Retour à la boutique</a>
+        <a href="./cgv.html">Conditions générales de vente</a>
+        <a href="./mentions-legales.html">Mentions légales</a>
+        <a href="./confidentialite.html">Confidentialité</a>
+      </nav>
+    </main>
+
+    <script>
+      const NETLIFY_SITE_URL = "https://vaso-shop.netlify.app";
+      const endpointBase = window.location.hostname.endsWith("netlify.app")
+        ? window.location.origin
+        : NETLIFY_SITE_URL;
+      const ENDPOINT = `${endpointBase}/.netlify/functions/submit-withdrawal`;
+
+      const form = document.getElementById("withdrawal-form");
+      const errorBox = document.getElementById("withdrawal-error");
+      const submitButton = document.getElementById("withdrawal-submit");
+      const doneSection = document.getElementById("withdrawal-done");
+      const declarationBox = document.getElementById("withdrawal-declaration");
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      let declarationText = "";
+      let withdrawalId = "";
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("order_ref")) {
+        form.elements.orderRef.value = params.get("order_ref").slice(0, 80);
+      }
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+      }
+
+      function validate(values) {
+        if (!values.lastName || !values.firstName) {
+          return "Merci d'indiquer votre nom et votre prénom.";
+        }
+        if (!values.orderRef && !values.orderEmail) {
+          return "Merci d'indiquer la référence de commande ou l'e-mail utilisé pour la commande.";
+        }
+        if (values.orderEmail && !emailPattern.test(values.orderEmail)) {
+          return "L'e-mail utilisé pour la commande n'est pas valide.";
+        }
+        if (!emailPattern.test(values.ackEmail)) {
+          return "Merci d'indiquer un e-mail valide pour recevoir l'accusé de réception.";
+        }
+        return "";
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorBox.hidden = true;
+
+        const values = Object.fromEntries(
+          Array.from(new FormData(form).entries()).map(([key, value]) => [key, `${value}`.trim()]),
+        );
+        const validationError = validate(values);
+        if (validationError) {
+          showError(validationError);
+          return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Envoi en cours…";
+
+        try {
+          const response = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(values),
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || !payload || !payload.ok) {
+            throw new Error(
+              (payload && payload.error) ||
+                "Votre déclaration n'a pas pu être envoyée. Merci de réessayer.",
+            );
+          }
+
+          declarationText = payload.declarationText || "";
+          withdrawalId = payload.withdrawalId || "";
+          declarationBox.textContent = declarationText;
+          form.hidden = true;
+          document.getElementById("withdrawal-intro").hidden = true;
+          doneSection.hidden = false;
+          doneSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (error) {
+          showError(
+            `${error instanceof Error ? error.message : "Erreur inattendue."} En cas de difficulté, vous pouvez aussi nous écrire à ateliervaso@gmail.com.`,
+          );
+          submitButton.disabled = false;
+          submitButton.textContent = "Confirmer la rétractation";
+        }
+      });
+
+      document.getElementById("withdrawal-print").addEventListener("click", () => window.print());
+      document.getElementById("withdrawal-download").addEventListener("click", () => {
+        const blob = new Blob([declarationText], { type: "text/plain;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `retractation-atelier-vaso-${withdrawalId || "declaration"}.txt`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+    </script>
+  </body>
+</html>

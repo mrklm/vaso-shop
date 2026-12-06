@@ -7,6 +7,20 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.145] - 2026-11-13
+
+### Ajouté
+- Fonctionnalité « Renoncer au contrat ici » (directive (UE) 2023/2673, art. L221-21 et D221-5 du Code de la consommation) : formulaire de rétractation en ligne, bouton « Confirmer la rétractation », récapitulatif horodaté à imprimer ou télécharger, enregistrement et notification Discord.
+- Onglet « Rétractations » dans VASO-Admin : liste des demandes, accusé de réception pré-rempli (Gmail, messagerie ou copie) et suivi de l'envoi.
+- Pages Conditions générales de vente (avec formulaire type de rétractation), Mentions légales et Politique de confidentialité, accessibles depuis un pied de page permanent.
+- Case d'acceptation des CGV obligatoire avant le récapitulatif ; l'acceptation et la version des CGV sont jointes à la commande.
+- Bouton « Se rendre compte de la taille » à l'étape du contenant : scène 3D où le vase est posé sur une table entre une bouteille de vin bourguignonne 75 cl et un verre Duralex Gigogne 16 cl, à la même échelle.
+
+### Corrigé
+- Les fonctions de paiement lisent la configuration boutique publiée (prix, livraison, statut) en direct : les réglages de VASO-Admin s’appliquent au paiement sans redéploiement Netlify, avec la copie déployée en secours.
+- Corrige le texte de la page de confirmation de paiement et la mention sur les données personnelles, qui annonçait à tort leur effacement après expédition.
+- Le récapitulatif affiche « Total » au lieu de « Total TTC » (franchise de TVA, art. 293 B du CGI) et précise que les données ne servent qu’au traitement de la commande.
+
 ## [1.1.144] - 2026-11-12
 
 ### Corrigé

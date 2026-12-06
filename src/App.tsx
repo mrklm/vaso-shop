@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { InsertView2D } from "./components/viewer/InsertView2D";
 import { DeferredVaseViewer3D as VaseViewer3D } from "./components/viewer/DeferredVaseViewer3D";
 import { useUIStore } from "./store/ui-store";
@@ -24,6 +33,7 @@ import {
   isShopShippingOptionSuspended,
 } from "./shop/shop-shipping";
 import { useShopStore } from "./shop/shop-store";
+import { SIZE_REFERENCE_BOTTLE, SIZE_REFERENCE_GLASS } from "./shop/size-reference";
 import {
   getInsertPresetById,
   getPreferredTestTubePreset,
@@ -35,6 +45,14 @@ import workshopBretonFlag from "./assets/shop/workshop-bretagne.png";
 import "./App.css";
 
 const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
+// À incrémenter à chaque modification des CGV (public/cgv.html) : la version acceptée est jointe à la commande.
+const TERMS_VERSION = "2026-11-13";
+const LEGAL_PAGE_BASE_URL = import.meta.env.BASE_URL;
+const SizeComparisonView = lazy(() => import("./components/viewer/SizeComparisonView"));
+
+function formatCentimeters(mm: number) {
+  return `${(mm / 10).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} cm`;
+}
 const isMondialRelayWidgetReady = SHOP_MONDIAL_RELAY_BRAND.trim().length > 0;
 const SHOP_NEUTRAL_VASE_COLOR = "#d9d2c7";
 const SHOP_PRIORITY_COUNTRY = "France";
@@ -526,12 +544,14 @@ function App() {
   const [isColorStepConfirmed, setIsColorStepConfirmed] = useState(false);
   const [isClientStepConfirmed, setIsClientStepConfirmed] = useState(false);
   const [isGlobalStepConfirmed, setIsGlobalStepConfirmed] = useState(false);
+  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
   const [isStartingCheckout, setIsStartingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [shopConfig, setShopConfig] = useState<ShopPublicConfig | null>(null);
   const [shopConfigError, setShopConfigError] = useState("");
   const [cartItems, setCartItems] = useState<ShopCartItem[]>(() => readStoredCartItems());
   const [isCartModalOpen, setIsCartModalOpen] = useState(false);
+  const [isSizeCompareOpen, setIsSizeCompareOpen] = useState(false);
   const [isMobileInfoOpen, setIsMobileInfoOpen] = useState(false);
   const [cartItemBeingEditedId, setCartItemBeingEditedId] = useState<string | null>(null);
   const [isCheckoutSectionVisible, setIsCheckoutSectionVisible] = useState(false);
@@ -1285,6 +1305,10 @@ function App() {
   };
 
   const handleConfirmGlobalStep = () => {
+    if (!hasAcceptedTerms) {
+      return;
+    }
+
     setIsGlobalStepConfirmed(true);
     window.setTimeout(() => {
       stripeStepRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1336,6 +1360,8 @@ function App() {
             quantity: item.quantity,
           })),
           productPriceCents,
+          acceptedTerms: hasAcceptedTerms,
+          termsVersion: TERMS_VERSION,
           customerFirstName,
           customerLastName,
           customerEmail,
@@ -1684,6 +1710,77 @@ function App() {
           </aside>
         </section>
 
+        {isSizeCompareOpen && selectedEntry ? (
+          <div
+            className="shop-size-compare-layer"
+            role="presentation"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setIsSizeCompareOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setIsSizeCompareOpen(false);
+            }}
+          >
+            <section
+              className="shop-size-compare-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="shop-size-compare-title"
+            >
+              <div className="shop-cart-modal-head">
+                <div>
+                  <p className="shop-panel-title">Taille réelle</p>
+                  <h2 id="shop-size-compare-title">Se rendre compte de la taille</h2>
+                </div>
+                <button
+                  className="shop-cart-close"
+                  type="button"
+                  onClick={() => setIsSizeCompareOpen(false)}
+                  aria-label="Fermer la comparaison de taille"
+                  autoFocus
+                >
+                  ×
+                </button>
+              </div>
+              <Suspense
+                fallback={
+                  <div className="shop-size-compare-canvas shop-viewer-loading" role="status">
+                    Chargement de l’aperçu 3D…
+                  </div>
+                }
+              >
+                <SizeComparisonView
+                  params={selectedEntry.params}
+                  seed={selectedEntry.seed}
+                  forceTestTubeSupport={wantsSoliflore}
+                  suppressTestTubeSupport={suppressTestTubeSupport}
+                  vaseMaxDiameterMm={selectedEntry.maxDiameterMm}
+                  color={selectedColor?.previewHex ?? selectedColor?.hex ?? SHOP_NEUTRAL_VASE_COLOR}
+                  opacity={selectedColor?.opacity ?? 1}
+                />
+              </Suspense>
+              <ul className="shop-size-compare-legend">
+                <li>
+                  {SIZE_REFERENCE_BOTTLE.label}
+                  <strong>{formatCentimeters(SIZE_REFERENCE_BOTTLE.heightMm)}</strong>
+                </li>
+                <li className="shop-size-compare-legend-vase">
+                  Votre vase N° {selectedEntry.seed}
+                  <strong>{formatCentimeters(selectedEntry.heightMm)}</strong>
+                </li>
+                <li>
+                  {SIZE_REFERENCE_GLASS.label}
+                  <strong>{formatCentimeters(SIZE_REFERENCE_GLASS.heightMm)}</strong>
+                </li>
+              </ul>
+              <p className="shop-size-compare-note">
+                Les trois objets sont posés sur la même table, à la même échelle. Faites glisser
+                pour tourner autour de la scène.
+              </p>
+            </section>
+          </div>
+        ) : null}
+
         {isCartModalOpen ? (
           <div className="shop-cart-modal-layer" role="presentation">
             <section
@@ -1971,6 +2068,13 @@ function App() {
                           <strong>{selectedEntry.maxDiameterMm} mm</strong>
                         </div>
                       </div>
+                      <button
+                        className="shop-button shop-button-secondary shop-size-compare-button"
+                        type="button"
+                        onClick={() => setIsSizeCompareOpen(true)}
+                      >
+                        Se rendre compte de la taille
+                      </button>
                       <div className="shop-order-note shop-order-note-highlight shop-order-warning">
                         <span className="shop-order-warning-icon" aria-hidden="true">
                           <span>!</span>
@@ -2526,11 +2630,18 @@ function App() {
                     </div>
                   ) : null}
                   <div className="shop-order-note shop-legal-note">
-                    <strong>Mentions et donnees personnelles</strong>
+                    <strong>Mentions et données personnelles</strong>
                     <p>
-                      Ces informations servent uniquement à traiter la commande et le paiement. Vos
-                      données personnelles servirons uniquement à l'expedition et seront ensuite
-                      effacées.
+                      Ces informations sont utilisées par l'Atelier VASO uniquement pour traiter
+                      votre commande (paiement, livraison, service après-vente) et jamais à d'autres
+                      fins : ni prospection, ni publicité, ni revente.{" "}
+                      <a
+                        href={`${LEGAL_PAGE_BASE_URL}confidentialite.html`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Politique de confidentialité
+                      </a>
                     </p>
                   </div>
                 </div>
@@ -2624,7 +2735,7 @@ function App() {
                         <strong>Montant</strong>
                         <p>Articles : {cartSubtotalLabel}</p>
                         <p>Livraison : {shippingPriceLabel ?? "À confirmer"}</p>
-                        <p>Total TTC : {shippingPriceLabel ? orderTotalLabel : "Nous contacter"}</p>
+                        <p>Total : {shippingPriceLabel ? orderTotalLabel : "Nous contacter"}</p>
                       </div>
                       <div
                         className="shop-order-thumbnails"
@@ -2652,9 +2763,25 @@ function App() {
                   </div>
                   <p>
                     Cette validation verrouille votre commande avant l'étape de paiement. Le
-                    règlement Stripe portera sur {orderTotalLabel} TTC dès que vous validerez le
+                    règlement Stripe portera sur {orderTotalLabel} dès que vous validerez le
                     récapitulatif.
                   </p>
+                  <label className="shop-terms-consent">
+                    <input
+                      type="checkbox"
+                      checked={hasAcceptedTerms}
+                      disabled={isGlobalStepConfirmed}
+                      onChange={(event) => setHasAcceptedTerms(event.target.checked)}
+                    />
+                    <span>
+                      J'ai lu et j'accepte les{" "}
+                      <a href={`${LEGAL_PAGE_BASE_URL}cgv.html`} target="_blank" rel="noreferrer">
+                        conditions générales de vente
+                      </a>
+                      , notamment le droit de rétractation de 14 jours à compter de la réception
+                      (frais de retour à la charge du client).
+                    </span>
+                  </label>
                 </div>
                 <div className="shop-order-step-actions">
                   {isGlobalStepConfirmed ? (
@@ -2664,6 +2791,7 @@ function App() {
                       className="shop-button shop-button-accent"
                       type="button"
                       onClick={handleConfirmGlobalStep}
+                      disabled={!hasAcceptedTerms}
                     >
                       Je valide le récapitulatif
                     </button>
@@ -2722,14 +2850,24 @@ function App() {
                   )}
                 </div>
               </article>
-
-              <p className="shop-form-note shop-form-note-footer">
-                Copyright © 2026 - Vaso-Shop - Klm
-              </p>
             </form>
           </section>
         )}
       </main>
+      <footer className="shop-legal-footer">
+        <nav aria-label="Informations légales">
+          <a
+            className="shop-legal-footer-withdrawal"
+            href={`${LEGAL_PAGE_BASE_URL}retractation.html`}
+          >
+            Renoncer au contrat ici
+          </a>
+          <a href={`${LEGAL_PAGE_BASE_URL}cgv.html`}>Conditions générales de vente</a>
+          <a href={`${LEGAL_PAGE_BASE_URL}mentions-legales.html`}>Mentions légales</a>
+          <a href={`${LEGAL_PAGE_BASE_URL}confidentialite.html`}>Confidentialité</a>
+        </nav>
+        <p>© 2026 Atelier VASO · Clément Morel EI</p>
+      </footer>
     </div>
   );
 }

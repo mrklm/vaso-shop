@@ -264,6 +264,8 @@ function buildOrderMetadata(
     relay_city: normalizeMetadataValue(payload.relayCity, 120),
     relay_country: normalizeMetadataValue(payload.relayCountry, 120),
     order_total_cents: normalizeMetadataValue(orderTotalCents, 40),
+    terms_accepted: payload.acceptedTerms === true ? "yes" : "no",
+    terms_version: normalizeMetadataValue(payload.termsVersion, 32),
   };
 }
 

@@ -1,0 +1,248 @@
+import { useEffect, useMemo } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import * as THREE from "three";
+import type { MeshData, VaseParameters } from "../../engine/types";
+import { useVaseMesh } from "../../hooks/useVaseMesh";
+import {
+  SIZE_REFERENCE_BOTTLE,
+  SIZE_REFERENCE_GLASS,
+  type ProfilePoint,
+} from "../../shop/size-reference";
+
+const LATHE_SEGMENTS = 64;
+const OBJECT_GAP_MM = 45;
+const CAMERA_FOV = 30;
+const TABLE_THICKNESS_MM = 28;
+const TABLE_DEPTH_MM = 460;
+
+export interface SizeComparisonViewProps {
+  params: VaseParameters;
+  seed: number;
+  forceTestTubeSupport: boolean;
+  suppressTestTubeSupport: boolean;
+  vaseMaxDiameterMm: number;
+  color: string;
+  opacity?: number;
+}
+
+function toVectors(points: readonly ProfilePoint[]) {
+  return points.map(([radius, height]) => new THREE.Vector2(Math.max(0, radius), height));
+}
+
+function getMaxRadius(points: readonly ProfilePoint[]) {
+  return points.reduce((max, [radius]) => Math.max(max, radius), 0);
+}
+
+/** Rayon du profil à une hauteur donnée (interpolation linéaire). */
+function radiusAt(points: readonly ProfilePoint[], height: number) {
+  for (let index = 1; index < points.length; index += 1) {
+    const [r0, h0] = points[index - 1];
+    const [r1, h1] = points[index];
+    if (height >= Math.min(h0, h1) && height <= Math.max(h0, h1) && h1 !== h0) {
+      return r0 + ((height - h0) / (h1 - h0)) * (r1 - r0);
+    }
+  }
+  return 0;
+}
+
+function useDisposable<T extends { dispose: () => void }>(factory: () => T, deps: unknown[]) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo(factory, deps);
+  useEffect(() => () => value.dispose(), [value]);
+  return value;
+}
+
+function Bottle({ x }: { x: number }) {
+  const geometry = useDisposable(
+    () => new THREE.LatheGeometry(toVectors(SIZE_REFERENCE_BOTTLE.outerProfile), LATHE_SEGMENTS),
+    [],
+  );
+
+  return (
+    <mesh geometry={geometry} position={[x, 0, 0]} renderOrder={2} castShadow>
+      <meshPhysicalMaterial
+        color="#eef6f1"
+        transparent
+        opacity={0.32}
+        roughness={0.04}
+        clearcoat={1}
+        side={THREE.DoubleSide}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+function Glass({ x }: { x: number }) {
+  const { outerProfile, wallThicknessMm, bottomThicknessMm } = SIZE_REFERENCE_GLASS;
+  const geometry = useDisposable(() => {
+    const innerProfile: ProfilePoint[] = outerProfile
+      .filter(([, h]) => h > bottomThicknessMm)
+      .map(([r, h]) => [r - wallThicknessMm, h]);
+    const points: ProfilePoint[] = [
+      ...outerProfile,
+      ...innerProfile.reverse(),
+      [radiusAt(outerProfile, bottomThicknessMm) - wallThicknessMm, bottomThicknessMm],
+      [0, bottomThicknessMm],
+    ];
+    return new THREE.LatheGeometry(toVectors(points), LATHE_SEGMENTS);
+  }, []);
+
+  return (
+    <mesh geometry={geometry} position={[x, 0, 0]} renderOrder={2} castShadow>
+      <meshPhysicalMaterial
+        color="#f4fbfd"
+        transparent
+        opacity={0.3}
+        roughness={0.04}
+        clearcoat={1}
+        side={THREE.DoubleSide}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+function Vase({
+  meshData,
+  color,
+  opacity,
+}: {
+  meshData: MeshData;
+  color: string;
+  opacity: number;
+}) {
+  const geometry = useDisposable(() => {
+    const nextGeometry = new THREE.BufferGeometry();
+    nextGeometry.setAttribute("position", new THREE.Float32BufferAttribute(meshData.vertices, 3));
+    nextGeometry.setIndex(new THREE.Uint32BufferAttribute(meshData.indices, 1));
+    // Le maillage est modélisé avec Z vers le haut : on le redresse et on le pose sur la table.
+    nextGeometry.rotateX(-Math.PI / 2);
+    nextGeometry.computeBoundingBox();
+    const box = nextGeometry.boundingBox;
+    if (box) {
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      nextGeometry.translate(-center.x, -box.min.y, -center.z);
+    }
+    nextGeometry.computeVertexNormals();
+    return nextGeometry;
+  }, [meshData]);
+
+  return (
+    <mesh geometry={geometry} castShadow receiveShadow>
+      <meshStandardMaterial
+        color={color}
+        roughness={0.62}
+        metalness={0.05}
+        transparent={opacity < 0.999}
+        opacity={opacity}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function FitCamera({ widthMm, heightMm }: { widthMm: number; heightMm: number }) {
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
+  const size = useThree((state) => state.size);
+
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const tan = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
+    const distanceForHeight = (heightMm * 1.25) / (2 * tan);
+    const distanceForWidth = (widthMm * 1.2) / (2 * tan * aspect);
+    const distance = Math.max(distanceForHeight, distanceForWidth);
+    const elevation = THREE.MathUtils.degToRad(12);
+    camera.position.set(
+      0,
+      heightMm / 2 + Math.sin(elevation) * distance,
+      Math.cos(elevation) * distance,
+    );
+    camera.lookAt(0, heightMm / 2, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, size, widthMm, heightMm]);
+
+  return null;
+}
+
+export function SizeComparisonView({
+  params,
+  seed,
+  forceTestTubeSupport,
+  suppressTestTubeSupport,
+  vaseMaxDiameterMm,
+  color,
+  opacity = 1,
+}: SizeComparisonViewProps) {
+  const meshData = useVaseMesh(params, seed, forceTestTubeSupport, suppressTestTubeSupport);
+  const vaseRadius = vaseMaxDiameterMm / 2;
+  const bottleRadius = getMaxRadius(SIZE_REFERENCE_BOTTLE.outerProfile);
+  const glassRadius = getMaxRadius(SIZE_REFERENCE_GLASS.outerProfile);
+  const bottleX = -(vaseRadius + OBJECT_GAP_MM + bottleRadius);
+  const glassX = vaseRadius + OBJECT_GAP_MM + glassRadius;
+  const sceneWidth = glassX + glassRadius - (bottleX - bottleRadius);
+  const sceneHeight = Math.max(params.heightMm, SIZE_REFERENCE_BOTTLE.heightMm);
+  const sceneCenterX = (bottleX - bottleRadius + glassX + glassRadius) / 2;
+
+  return (
+    <div className="shop-size-compare-canvas">
+      {!meshData && (
+        <div className="shop-mesh-loading" role="status">
+          Calcul du modèle 3D…
+        </div>
+      )}
+      <Canvas
+        dpr={[1, 2]}
+        shadows
+        camera={{ fov: CAMERA_FOV, near: 1, far: 5000, position: [0, 200, 900] }}
+        style={{ background: "#f3ece2" }}
+      >
+        <FitCamera widthMm={sceneWidth} heightMm={sceneHeight} />
+        <ambientLight intensity={0.45} />
+        <hemisphereLight args={["#fff8ee", "#d8c2a6", 0.5]} />
+        <directionalLight
+          position={[-260, 520, 420]}
+          intensity={1.5}
+          castShadow
+          shadow-bias={-0.0004}
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-camera-near={10}
+          shadow-camera-far={1500}
+          shadow-camera-left={-600}
+          shadow-camera-right={600}
+          shadow-camera-top={600}
+          shadow-camera-bottom={-600}
+        />
+        <directionalLight position={[300, 200, -200]} intensity={0.35} />
+
+        <group position={[-sceneCenterX, 0, 0]}>
+          <mesh position={[sceneCenterX, -TABLE_THICKNESS_MM / 2, 0]} receiveShadow>
+            <boxGeometry
+              args={[Math.max(900, sceneWidth + 260), TABLE_THICKNESS_MM, TABLE_DEPTH_MM]}
+            />
+            <meshStandardMaterial color="#b88a5f" roughness={0.75} />
+          </mesh>
+          <Bottle x={bottleX} />
+          {meshData && <Vase meshData={meshData} color={color} opacity={opacity} />}
+          <Glass x={glassX} />
+        </group>
+
+        <OrbitControls
+          target={[0, sceneHeight / 2, 0]}
+          enablePan={false}
+          enableDamping
+          dampingFactor={0.1}
+          minDistance={250}
+          maxDistance={2200}
+          minPolarAngle={THREE.MathUtils.degToRad(35)}
+          maxPolarAngle={THREE.MathUtils.degToRad(88)}
+        />
+      </Canvas>
+    </div>
+  );
+}
+
+export default SizeComparisonView;

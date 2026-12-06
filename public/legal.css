@@ -1,0 +1,239 @@
+/* Pages légales et formulaire de rétractation (servies telles quelles depuis public/). */
+:root {
+  color-scheme: light;
+
+  --bg: #f4efe6;
+  --panel: rgb(255 250 242 / 92%);
+  --line: rgb(93 58 37 / 14%);
+  --text: #261d16;
+  --muted: rgb(38 29 22 / 70%);
+  --accent: #a54f2b;
+  --green: #315746;
+  --error: #9b2c1f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px 16px 48px;
+  color: var(--text);
+  font-family: "Segoe UI", sans-serif;
+  line-height: 1.6;
+  background:
+    radial-gradient(circle at top left, rgb(188 120 79 / 18%), transparent 32%),
+    radial-gradient(circle at 85% 12%, rgb(121 157 132 / 18%), transparent 26%),
+    linear-gradient(180deg, #f7f1e8 0%, #eee5d8 100%);
+}
+
+main {
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--panel);
+  box-shadow: 0 24px 80px rgb(83 54 28 / 10%);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #8f5331;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 14px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.05;
+}
+
+h2 {
+  margin: 28px 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.3rem;
+}
+
+h3 {
+  margin: 18px 0 6px;
+  font-size: 1rem;
+}
+
+p,
+li {
+  color: var(--muted);
+}
+
+a {
+  color: var(--accent);
+}
+
+.box {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgb(252 246 238 / 96%), rgb(244 234 220 / 96%));
+}
+
+.box p:first-child {
+  margin-top: 0;
+}
+
+.box p:last-child {
+  margin-bottom: 0;
+}
+
+.todo {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffe08a;
+  color: #5c3b00;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.withdrawal-link {
+  font-weight: 700;
+}
+
+form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+label small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgb(93 58 37 / 24%);
+  border-radius: 12px;
+  background: #fffaf3;
+  color: var(--text);
+  font: inherit;
+}
+
+textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgb(165 79 43 / 45%);
+  outline-offset: 2px;
+}
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff9f1;
+  background: linear-gradient(135deg, #315746, #4b7f67);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-secondary {
+  border: 1px solid var(--line);
+  color: #8f5331;
+  background: rgb(255 255 255 / 60%);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.declaration {
+  margin: 12px 0;
+  padding: 16px;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: #fffaf3;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  body {
+    padding: 0;
+    background: #fff;
+  }
+
+  main {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .nav,
+  .actions,
+  .no-print {
+    display: none;
+  }
+}

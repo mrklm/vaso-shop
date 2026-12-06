@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 
 const CONFIG_FILE_URL = new URL("../../public/config/shop-config.json", import.meta.url);
+const DEFAULT_PUBLIC_SITE_URL = "https://mrklm.github.io/vaso-shop/";
+const LIVE_CONFIG_TIMEOUT_MS = 3000;
 const DEFAULT_SHIPPING_UNSUPPORTED_MESSAGE =
   "Nous contacter avant commande pour organiser la livraison vers ce pays.";
 const DEFAULT_STATUS_LABELS = {
@@ -121,9 +123,63 @@ function normalizeShopConfig(rawValue) {
   };
 }
 
-export async function readShopConfig() {
+function readEnv(name) {
+  if (globalThis.Netlify?.env?.get) {
+    const value = globalThis.Netlify.env.get(name);
+    if (typeof value === "string" && value.length > 0) {
+      return value;
+    }
+  }
+
+  return process.env[name];
+}
+
+function getLiveConfigUrl() {
+  const configuredUrl = readEnv("SHOP_CONFIG_URL")?.trim();
+  if (configuredUrl) {
+    return configuredUrl;
+  }
+
+  const siteUrl = (readEnv("SHOP_PUBLIC_SITE_URL")?.trim() || DEFAULT_PUBLIC_SITE_URL).replace(/\/?$/, "/");
+  return new URL("config/shop-config.json", siteUrl).toString();
+}
+
+async function readLiveShopConfig() {
+  const response = await fetch(getLiveConfigUrl(), {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(LIVE_CONFIG_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const rawConfig = await response.json();
+  if (!isRecord(rawConfig) || !isRecord(rawConfig.pricing)) {
+    throw new Error("configuration distante invalide");
+  }
+
+  return rawConfig;
+}
+
+async function readBundledShopConfig() {
   const fileContents = await readFile(CONFIG_FILE_URL, "utf8");
-  return normalizeShopConfig(JSON.parse(fileContents));
+  return JSON.parse(fileContents);
+}
+
+// La configuration publiée par VASO-Admin (GitHub Pages) fait foi : elle est lue en direct pour que
+// prix, livraison et statut s'appliquent sans redéploiement Netlify. La copie embarquée au dernier
+// déploiement sert de secours si le site public est injoignable.
+export async function readShopConfig() {
+  try {
+    return normalizeShopConfig(await readLiveShopConfig());
+  } catch (error) {
+    console.warn(
+      `[shop-config] configuration en direct indisponible, utilisation de la copie déployée : ${
+        error instanceof Error ? error.message : "erreur inattendue"
+      }`,
+    );
+    return normalizeShopConfig(await readBundledShopConfig());
+  }
 }
 
 export function getConfiguredProductPriceCents(config) {

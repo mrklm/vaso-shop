@@ -87,7 +87,16 @@
         margin-top: 22px;
       }
 
-      a {
+      a.inline {
+        display: inline;
+        min-height: 0;
+        padding: 0;
+        color: #8f5331;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      a:not(.inline) {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -115,7 +124,7 @@
       <p class="eyebrow">Vaso Shop · Stripe</p>
       <h1>Paiement confirmé.</h1>
       <p>
-        La commande viens d'être passée à l'atelier Vaso qui vous contactera pour vous confirmer
+        La commande vient d'être transmise à l'Atelier VASO qui vous contactera pour vous confirmer
         l'envoi.
       </p>
 
@@ -126,8 +135,19 @@
         </div>
       </section>
 
+      <section class="panel">
+        <strong>Droit de rétractation</strong>
+        <p>
+          Conservez votre référence de commande. Vous disposez de 14 jours à compter de la
+          réception pour vous rétracter, depuis le lien « Renoncer au contrat ici » présent en bas
+          de chaque page de la boutique (frais de retour à votre charge). Détails dans nos
+          <a class="inline" href="./cgv.html#retractation">conditions générales de vente</a>.
+        </p>
+      </section>
+
       <div class="actions">
         <a class="primary" href="./">Revenir à Vaso-Shop</a>
+        <a class="secondary" id="withdrawal-link" href="./retractation.html">Renoncer au contrat ici</a>
       </div>
     </main>
 
@@ -148,6 +168,8 @@
 
       if (orderRef) {
         document.getElementById("order-ref-label").textContent = `Référence : ${orderRef}`;
+        document.getElementById("withdrawal-link").href =
+          `./retractation.html?order_ref=${encodeURIComponent(orderRef)}`;
       }
 
       if (seeds.length > 0) {
