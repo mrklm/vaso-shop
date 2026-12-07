@@ -26,7 +26,7 @@ log("couleur ok");
 await page.addStyleTag({
   content: `.shop-size-compare-canvas{position:fixed!important;left:0!important;top:0!important;width:1920px!important;height:1080px!important;z-index:2147483001!important;border-radius:0!important}`,
 });
-await page.getByRole("button", { name: "Se rendre compte de la taille" }).click({ timeout: 60000 });
+await page.getByRole("button", { name: "Se rendre compte de la taille" }).first().click({ timeout: 60000 });
 await page.waitForFunction(
   () => !document.querySelector(".shop-size-compare-canvas .shop-mesh-loading"),
   null,

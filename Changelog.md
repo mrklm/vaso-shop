@@ -7,6 +7,16 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.153] - 2026-12-07
+
+### Ajouté
+- Comparaison de taille : la bouteille est remplie d’eau aux trois quarts de son volume.
+
+### Modifié
+- Comparaison de taille : bouteille aux cotes d’une vraie bourguignonne 75 cl (fiche Saverglass Bourgogne Tradition : 296 mm, Ø 82,2 mm, col de 63 mm, piqûre de 29 mm), nommée dans la légende.
+- Comparaison de taille : le verre prend la même teinte que la bouteille.
+- Teaser : sous-titre de la plaque de taille plus général (« Par rapport à des objets du quotidien »), noté pour la prochaine édition.
+
 ## [1.1.152] - 2026-12-07
 
 ### Ajouté

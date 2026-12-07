@@ -62,6 +62,11 @@ Fondu au noir au début et à la fin (lecture en boucle). Musique : fondu d'entr
 4. **La plaque « Visualisez sa taille » tremblait** : c'était le zoom `zoompan` de ffmpeg sur
    l'image de taille, arrondi au pixel entier. **Déjà corrigé** dans `compose.sh` : agrandissement
    en 7680 px avant `zoompan`, puis retour en 1920. Vérifier à l'œil sur le rendu final.
+5. **Sous-titre de la plaque « Visualisez sa taille »** : « À côté d'une bouteille et d'un
+   verre, avant de commander » ne convient pas, il est trop précis. Il faut une formule plus
+   générale, par exemple « Par rapport à des objets du quotidien ». Le propriétaire a proposé
+   « Visualiser la taille par rapport à des objets du quotidien ».
+   (**Déjà fait** dans `cards.mjs`, plaque de la scène de taille.)
 
 ## Comment fonctionne la capture actuelle (si vous la réutilisez)
 

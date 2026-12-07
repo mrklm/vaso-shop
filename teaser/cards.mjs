@@ -53,7 +53,7 @@ const cards = {
       background:rgb(255 252 247 / 88%);box-shadow:0 24px 70px rgb(38 29 22 / 18%);backdrop-filter:blur(6px)">
     <p class="kicker">Taille réelle</p>
     <p class="h" style="margin-top:20px;font-size:68px">Visualisez sa taille</p>
-    <p class="sub" style="margin-top:16px;font-size:32px">À côté d'une bouteille et d'un verre,<br>avant de commander.</p></div>` },
+    <p class="sub" style="margin-top:16px;font-size:32px">Par rapport à des objets<br>du quotidien.</p></div>` },
   // Carton final : identité à gauche, QR code à droite.
   end: { opaque: true, html: `
     <div style="position:absolute;inset:0;background:radial-gradient(circle at 35% 30%,#fbf6ef 0,#f3e9dc 55%,#eadcc8 100%)"></div>

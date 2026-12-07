@@ -64,24 +64,95 @@ function useDisposable<T extends { dispose: () => void }>(factory: () => T, deps
   return value;
 }
 
+/** Teinte commune du verre de la bouteille et du verre à boire. */
+const REFERENCE_GLASS_TINT = "#a9bdb2";
+const WATER_STEP_MM = 0.5;
+
+/**
+ * Profil de l'eau dans la bouteille : fond posé sur la piqûre, paroi intérieure,
+ * puis surface à la hauteur qui remplit la part de volume voulue.
+ */
+function buildWaterProfile(): ProfilePoint[] {
+  const { outerProfile, wallThicknessMm, puntPointCount, neckTopMm, waterFillRatio } =
+    SIZE_REFERENCE_BOTTLE;
+  const punt = outerProfile
+    .slice(0, puntPointCount)
+    .map(([r, h]): ProfilePoint => [r, h + wallThicknessMm]);
+  const side = outerProfile.filter(
+    ([r, h], index) => index >= puntPointCount && h <= neckTopMm && r > 0,
+  );
+  const innerRadiusAt = (h: number) =>
+    Math.max(0, radiusAt(side, Math.max(h, side[0][1])) - wallThicknessMm);
+  const bottomMm = punt[punt.length - 1][1];
+  const puntTopMm = punt[0][1];
+  // Volume d'eau sous une hauteur donnée : section intérieure moins la bosse de la piqûre.
+  const sectionAt = (h: number) => {
+    const inner = innerRadiusAt(h);
+    const bump = h < puntTopMm ? Math.min(inner, radiusAt(punt, h)) : 0;
+    return Math.PI * (inner * inner - bump * bump);
+  };
+  let total = 0;
+  for (let h = bottomMm; h < neckTopMm; h += WATER_STEP_MM) total += sectionAt(h) * WATER_STEP_MM;
+  let filled = 0;
+  let levelMm = bottomMm;
+  while (levelMm < neckTopMm && filled < total * waterFillRatio) {
+    filled += sectionAt(levelMm) * WATER_STEP_MM;
+    levelMm += WATER_STEP_MM;
+  }
+  const wall = side
+    .filter(([, h]) => h > bottomMm && h < levelMm)
+    .map(([r, h]): ProfilePoint => [r - wallThicknessMm, h]);
+  return [
+    ...punt,
+    [innerRadiusAt(bottomMm), bottomMm],
+    ...wall,
+    [innerRadiusAt(levelMm), levelMm],
+    [0, levelMm],
+  ];
+}
+
 function Bottle({ x }: { x: number }) {
   const geometry = useDisposable(
     () => new THREE.LatheGeometry(toVectors(SIZE_REFERENCE_BOTTLE.outerProfile), LATHE_SEGMENTS),
     [],
   );
+  const waterProfile = useMemo(buildWaterProfile, []);
+  const waterGeometry = useDisposable(
+    () => new THREE.LatheGeometry(toVectors(waterProfile), LATHE_SEGMENTS),
+    [waterProfile],
+  );
+  // Surface de l'eau : avant-dernier point du profil (bord contre la paroi).
+  const [surfaceRadiusMm, surfaceMm] = waterProfile[waterProfile.length - 2];
 
   return (
-    <mesh geometry={geometry} position={[x, 0, 0]} renderOrder={2} castShadow>
-      <meshPhysicalMaterial
-        color="#a9bdb2"
-        transparent
-        opacity={0.42}
-        roughness={0.04}
-        clearcoat={1}
-        side={THREE.DoubleSide}
-        depthWrite={false}
-      />
-    </mesh>
+    <group position={[x, 0, 0]}>
+      <mesh geometry={waterGeometry} renderOrder={1}>
+        <meshPhysicalMaterial
+          color="#8fc1d6"
+          transparent
+          opacity={0.55}
+          roughness={0.02}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Reflet clair de la surface de l'eau. */}
+      <mesh position={[0, surfaceMm, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={3}>
+        <torusGeometry args={[surfaceRadiusMm, 0.6, 6, LATHE_SEGMENTS]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.7} depthWrite={false} />
+      </mesh>
+      <mesh geometry={geometry} renderOrder={2} castShadow>
+        <meshPhysicalMaterial
+          color={REFERENCE_GLASS_TINT}
+          transparent
+          opacity={0.42}
+          roughness={0.04}
+          clearcoat={1}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
   );
 }
 
@@ -141,9 +212,9 @@ function Glass({ x }: { x: number }) {
       )}
       <mesh geometry={geometry} renderOrder={2} castShadow>
         <meshPhysicalMaterial
-          color="#f4fbfd"
+          color={REFERENCE_GLASS_TINT}
           transparent
-          opacity={0.3}
+          opacity={0.36}
           roughness={0.04}
           clearcoat={1}
           side={THREE.DoubleSide}

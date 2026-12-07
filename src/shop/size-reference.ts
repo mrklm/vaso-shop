@@ -33,39 +33,62 @@ export interface GlassReference extends SizeReferenceObject {
   };
 }
 
+export interface BottleReference extends SizeReferenceObject {
+  /** Épaisseur du verre de la bouteille. */
+  wallThicknessMm: number;
+  /** Nombre de points du profil formant la piqûre (fond creux), au début du profil. */
+  puntPointCount: number;
+  /** Hauteur sous laquelle le profil n'est plus que la bague et l'ouverture. */
+  neckTopMm: number;
+  /** Part du volume intérieur remplie d'eau (0 à 1). */
+  waterFillRatio: number;
+}
+
 /**
- * Bouteille de vin bourguignonne 75 cl, format standard français :
- * 300 mm de haut, corps de 70 mm de diamètre, fond à piqûre.
+ * Bouteille bourguignonne 75 cl (type « Bourgogne »), d'après la fiche Saverglass
+ * « Bourgogne Tradition 75 cl » (réf. 1824) : 296 mm de haut, corps de 82,2 mm,
+ * bague de 27,5 mm maxi, débouchage de 18,5 mm, col de 63 mm, piqûre de 29 mm,
+ * niveau 75 cl à 45 mm du haut.
+ * Non cotés par la fiche : hauteur de l'épaule et épaisseur du verre. Ils sont choisis pour que
+ * le volume intérieur jusqu'au niveau de remplissage fasse bien 75 cl.
  */
-export const SIZE_REFERENCE_BOTTLE: SizeReferenceObject = {
-  label: "Bouteille de vin 75 cl",
-  heightMm: 300,
+export const SIZE_REFERENCE_BOTTLE: BottleReference = {
+  label: "Bouteille bourguignonne 75 cl",
+  heightMm: 296,
+  wallThicknessMm: 3,
+  puntPointCount: 5,
+  neckTopMm: 284,
+  waterFillRatio: 0.75,
   outerProfile: [
-    // Piqûre (fond creux), du centre vers le bord d'appui.
-    [0, 28],
-    [10.2, 25],
-    [20.5, 14],
-    [27.3, 4],
-    [30.7, 0],
-    [33.7, 0],
-    [35, 4],
-    // Corps droit puis épaule longue et goulot.
-    [35, 140],
-    [34.6, 155],
-    [32.9, 172],
-    [29, 192],
-    [23.5, 210],
-    [18.4, 225],
-    [14.9, 240],
-    [13.7, 255],
-    [13.2, 286],
-    // Bague (col) puis ouverture.
-    [14.1, 288],
-    [14.1, 298],
-    [13.2, 300],
-    [8.5, 300],
-    [8.5, 290],
-    [0, 290],
+    // Piqûre (fond creux) de 29 mm, du centre vers le bord d'appui.
+    [0, 29],
+    [12, 26],
+    [24, 14.5],
+    [32, 4],
+    [36, 0],
+    [39.6, 0],
+    [41.1, 4],
+    // Corps droit de 82,2 mm, puis épaule longue et tombante.
+    [41.1, 128],
+    [40.4, 138.5],
+    [38.5, 149],
+    [35.4, 159.5],
+    [31.6, 170],
+    [27.3, 180.5],
+    [23, 191],
+    [19.2, 201.5],
+    [16.1, 212],
+    [14.2, 222.5],
+    // Col de 63 mm.
+    [13.5, 233],
+    [13.5, 284],
+    // Bague de 27,5 mm puis ouverture de 18,5 mm.
+    [13.75, 286],
+    [13.75, 295],
+    [13.2, 296],
+    [9.25, 296],
+    [9.25, 286],
+    [0, 286],
   ],
 };
 
