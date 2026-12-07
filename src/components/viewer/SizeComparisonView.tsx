@@ -10,12 +10,15 @@ import {
   type ProfilePoint,
 } from "../../shop/size-reference";
 import brickWallUrl from "../../assets/shop/brique-blanche.jpg";
+import woodTextureUrl from "../../assets/shop/texture-bois.jpg";
 
 const LATHE_SEGMENTS = 64;
 const OBJECT_GAP_MM = 45;
 const CAMERA_FOV = 30;
 const TABLE_THICKNESS_MM = 28;
 const TABLE_DEPTH_MM = 460;
+/** Largeur réelle couverte par la photo de bambou (lattes d’environ 2 cm). */
+const WOOD_TILE_MM = 900;
 /** Largeur réelle couverte par la photo de briques (environ 17 rangs de 65 mm). */
 const BRICK_TILE_MM = 1100;
 /** Le mur est placé à environ 3,5 m derrière la table pour donner de la profondeur. */
@@ -232,12 +235,39 @@ function BrickWall() {
   );
 }
 
+/** Plateau de table en bois, fil du bois dans la longueur. */
+function Table({ x, widthMm }: { x: number; widthMm: number }) {
+  const sourceTexture = useLoader(THREE.TextureLoader, woodTextureUrl);
+  const texture = useDisposable(() => {
+    const nextTexture = sourceTexture.clone();
+    nextTexture.colorSpace = THREE.SRGBColorSpace;
+    nextTexture.wrapS = THREE.MirroredRepeatWrapping;
+    nextTexture.wrapT = THREE.MirroredRepeatWrapping;
+    const image = sourceTexture.image as { width: number; height: number } | undefined;
+    const tileDepthMm = image ? (WOOD_TILE_MM * image.height) / image.width : WOOD_TILE_MM / 2;
+    nextTexture.repeat.set(widthMm / WOOD_TILE_MM, TABLE_DEPTH_MM / tileDepthMm);
+    nextTexture.anisotropy = 8;
+    nextTexture.needsUpdate = true;
+    return nextTexture;
+  }, [sourceTexture, widthMm]);
+
+  return (
+    <mesh position={[x, -TABLE_THICKNESS_MM / 2, 0]} receiveShadow>
+      <boxGeometry args={[widthMm, TABLE_THICKNESS_MM, TABLE_DEPTH_MM]} />
+      <meshStandardMaterial map={texture} roughness={0.7} />
+    </mesh>
+  );
+}
+
 function FitCamera({ widthMm, heightMm }: { widthMm: number; heightMm: number }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
-  const size = useThree((state) => state.size);
+  // Seules les dimensions comptent : l'objet `size` change aussi lors des défilements
+  // ou décalages de mise en page, ce qui recentrait la vue pendant que l'on orbitait.
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
 
   useEffect(() => {
-    const aspect = size.width / Math.max(1, size.height);
+    const aspect = width / Math.max(1, height);
     const tan = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
     const distanceForHeight = (heightMm * 1.25) / (2 * tan);
     const distanceForWidth = (widthMm * 1.2) / (2 * tan * aspect);
@@ -250,7 +280,7 @@ function FitCamera({ widthMm, heightMm }: { widthMm: number; heightMm: number })
     );
     camera.lookAt(0, heightMm / 2, 0);
     camera.updateProjectionMatrix();
-  }, [camera, size, widthMm, heightMm]);
+  }, [camera, width, height, widthMm, heightMm]);
 
   return null;
 }
@@ -273,6 +303,7 @@ export function SizeComparisonView({
   const sceneWidth = glassX + glassRadius - (bottleX - bottleRadius);
   const sceneHeight = Math.max(params.heightMm, SIZE_REFERENCE_BOTTLE.heightMm);
   const sceneCenterX = (bottleX - bottleRadius + glassX + glassRadius) / 2;
+  const tableWidth = Math.max(900, sceneWidth + 260);
 
   return (
     <div className="shop-size-compare-canvas">
@@ -313,12 +344,16 @@ export function SizeComparisonView({
         </Suspense>
 
         <group position={[-sceneCenterX, 0, 0]}>
-          <mesh position={[sceneCenterX, -TABLE_THICKNESS_MM / 2, 0]} receiveShadow>
-            <boxGeometry
-              args={[Math.max(900, sceneWidth + 260), TABLE_THICKNESS_MM, TABLE_DEPTH_MM]}
-            />
-            <meshStandardMaterial color="#b88a5f" roughness={0.75} />
-          </mesh>
+          <Suspense
+            fallback={
+              <mesh position={[sceneCenterX, -TABLE_THICKNESS_MM / 2, 0]} receiveShadow>
+                <boxGeometry args={[tableWidth, TABLE_THICKNESS_MM, TABLE_DEPTH_MM]} />
+                <meshStandardMaterial color="#b88a5f" roughness={0.75} />
+              </mesh>
+            }
+          >
+            <Table x={sceneCenterX} widthMm={tableWidth} />
+          </Suspense>
           <Bottle x={bottleX} />
           {meshData && <Vase meshData={meshData} color={color} opacity={opacity} />}
           <Glass x={glassX} />

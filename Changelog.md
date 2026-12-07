@@ -7,6 +7,14 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.151] - 2026-12-07
+
+### Ajouté
+- Texture bambou sur la table de la comparaison de taille.
+
+### Corrigé
+- La vue 3D de comparaison de taille ne se recentre plus d’elle-même pendant la rotation.
+
 ## [1.1.150] - 2026-12-07
 
 ### Ajouté
