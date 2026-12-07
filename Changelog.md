@@ -7,6 +7,14 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.152] - 2026-12-07
+
+### Ajouté
+- Bouton « Se rendre compte de la taille » aussi dans l’étape couleur, pour voir le vase dans sa couleur.
+
+### Modifié
+- Ce bouton passe d’un brun sombre à un ton sable et terre cuite.
+
 ## [1.1.151] - 2026-12-07
 
 ### Ajouté

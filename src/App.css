@@ -470,6 +470,13 @@
   background: linear-gradient(135deg, #315746, #4b7f67);
 }
 
+.shop-button-size {
+  border: 1px solid rgb(165 79 43 / 35%);
+  background: linear-gradient(135deg, #f6e2c6, #e9c79f);
+  box-shadow: 0 10px 24px rgb(165 79 43 / 14%);
+  color: #6b3518;
+}
+
 .shop-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.95fr) 300px;

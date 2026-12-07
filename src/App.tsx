@@ -2074,7 +2074,7 @@ function App() {
                         </div>
                       </div>
                       <button
-                        className="shop-button shop-button-secondary shop-size-compare-button"
+                        className="shop-button shop-button-size shop-size-compare-button"
                         type="button"
                         onClick={() => setIsSizeCompareOpen(true)}
                       >
@@ -2302,6 +2302,15 @@ function App() {
                             la liste.
                           </p>
                         )}
+                        {canAccessColorStep && selectedEntry ? (
+                          <button
+                            className="shop-button shop-button-size shop-size-compare-button"
+                            type="button"
+                            onClick={() => setIsSizeCompareOpen(true)}
+                          >
+                            Se rendre compte de la taille
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                     <div className="shop-order-step-actions">
