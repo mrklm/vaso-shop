@@ -88,3 +88,8 @@ admin/.vaso_admin_settings.json
 Vaso-Admin.spec
 releases/
 admin/assets/*.iconset/
+
+# ─────────────────────────────────────────────
+# Teaser vidéo : images de travail (recalculables)
+# ─────────────────────────────────────────────
+teaser/work/

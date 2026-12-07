@@ -7,6 +7,11 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.150] - 2026-12-07
+
+### Ajouté
+- Kit du teaser vidéo dans `teaser/` (scripts de capture et de montage, extrait de la musique « Klm – Calma », QR code) et note de passation pour le reprendre sur un ordinateur équipé d'une carte graphique.
+
 ## [1.1.149] - 2026-12-06
 
 ### Corrigé
