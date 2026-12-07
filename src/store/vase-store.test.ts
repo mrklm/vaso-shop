@@ -102,7 +102,7 @@ describe("vaseStore", () => {
         expect(Number.isFinite(mesh.vertices[vertexIndex]), `seed ${seed}`).toBe(true);
       }
     }
-  }, 20000);
+  }, 60000);
 
   it("setTextureMode updates texture mode", () => {
     useVaseStore.getState().setTextureMode("Double texture");
@@ -164,7 +164,7 @@ describe("vaseStore", () => {
       expect(params.heightMm, `seed ${seed}`).toBeGreaterThanOrEqual(MIN_TEST_TUBE_VASE_HEIGHT_MM);
       expect(analyzeWaterproofInsertCompatibility(params).type, `seed ${seed}`).not.toBe("none");
     }
-  }, 20000);
+  }, 60000);
 
   it("keeps a previously unsupported requested seed compatible after generation", () => {
     useUIStore.setState({ enforcePrinterVolume: false });

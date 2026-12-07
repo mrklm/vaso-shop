@@ -63,32 +63,6 @@ function planarDistanceSquared(a: number, b: number, canonicalPositions: number[
   return dx * dx + dy * dy;
 }
 
-function isColinearLoopIntermediateVertex(
-  previous: number,
-  current: number,
-  next: number,
-  canonicalPositions: number[],
-  tolerance: number,
-): boolean {
-  const px = canonicalPositions[previous * 3];
-  const py = canonicalPositions[previous * 3 + 1];
-  const cx = canonicalPositions[current * 3];
-  const cy = canonicalPositions[current * 3 + 1];
-  const nx = canonicalPositions[next * 3];
-  const ny = canonicalPositions[next * 3 + 1];
-  const chordX = nx - px;
-  const chordY = ny - py;
-  const chordLength = Math.hypot(chordX, chordY);
-  if (chordLength <= tolerance) return true;
-
-  const area2 = Math.abs((cx - px) * chordY - (cy - py) * chordX);
-  const distanceFromChord = area2 / chordLength;
-  if (distanceFromChord > Math.max(tolerance * 8, 1e-2)) return false;
-
-  const dot = (px - cx) * (nx - cx) + (py - cy) * (ny - cy);
-  return dot <= tolerance * tolerance;
-}
-
 function sanitizePlanarLoop(
   loop: number[],
   canonicalPositions: number[],
@@ -119,29 +93,8 @@ function sanitizePlanarLoop(
     deduplicated.pop();
   }
 
-  if (deduplicated.length < 3) return deduplicated;
-  if (deduplicated.length >= 24) return deduplicated;
-
-  let changed = true;
-  while (changed && deduplicated.length >= 3) {
-    changed = false;
-
-    for (let index = 0; index < deduplicated.length; index++) {
-      const previous = deduplicated[(index + deduplicated.length - 1) % deduplicated.length];
-      const current = deduplicated[index];
-      const next = deduplicated[(index + 1) % deduplicated.length];
-      if (
-        !isColinearLoopIntermediateVertex(previous, current, next, canonicalPositions, tolerance)
-      ) {
-        continue;
-      }
-
-      deduplicated.splice(index, 1);
-      changed = true;
-      break;
-    }
-  }
-
+  // Les sommets alignés sont conservés : ils appartiennent aussi à la paroi, et les retirer du
+  // contour laisserait une fente entre la paroi et le bouchon (jonction en T).
   return deduplicated;
 }
 
@@ -1573,6 +1526,9 @@ export function sealPlanarBoundaryLoopAtZ(
     for (let candidateIndex = 0; candidateIndex < loopsForSealing.length; candidateIndex++) {
       if (candidateIndex === childIndex) continue;
       if (!pointInPolygon(samplePoint, contours[candidateIndex])) continue;
+      // Un contour parent est forcément plus grand que son enfant : sans cette condition, le
+      // centre d'un anneau peut tomber dans son propre trou et créer une boucle de parents.
+      if (absoluteLoopAreas[candidateIndex] <= absoluteLoopAreas[childIndex]) continue;
       if (absoluteLoopAreas[candidateIndex] >= parentArea) continue;
       parentIndex = candidateIndex;
       parentArea = absoluteLoopAreas[candidateIndex];
@@ -1885,10 +1841,20 @@ export function sealPlanarBoundaryLoopAtZ(
     }
   }
 
-  return removeDegenerateTriangles({
+  // Seuls les triangles du bouchon ajouté sont nettoyés : retirer un triangle plat du maillage
+  // d'origine ouvrirait ses voisins.
+  const originalTriangleIndexCount = mesh.indices.length;
+  const sealedPatch = removeDegenerateTriangles({
     vertices: new Float32Array(nextVertices),
-    indices: new Uint32Array(nextIndices),
+    indices: new Uint32Array(nextIndices.slice(originalTriangleIndexCount)),
   });
+  const sealedIndices = new Uint32Array(originalTriangleIndexCount + sealedPatch.indices.length);
+  sealedIndices.set(mesh.indices, 0);
+  sealedIndices.set(sealedPatch.indices, originalTriangleIndexCount);
+  return {
+    vertices: sealedPatch.vertices,
+    indices: sealedIndices,
+  };
 }
 
 export function sealSimplePlanarBoundaryComponentsAtZ(

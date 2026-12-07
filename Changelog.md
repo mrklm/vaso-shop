@@ -7,6 +7,14 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.154] - 2026-12-07
+
+### Corrigé
+- Bouchage du fond (support d’éprouvette) : un fond en anneau ne peut plus bloquer le calcul du vase en boucle infinie.
+- Bouchage du fond : les points alignés du contour sont conservés, ce qui supprime une fente entre la paroi et le fond.
+- Bouchage du fond : seuls les triangles plats du bouchon ajouté sont retirés, le reste du vase n’est plus ouvert.
+- Tests : délai porté à 60 s pour les deux tests qui génèrent des dizaines de vases ; la suite complète passe à nouveau.
+
 ## [1.1.153] - 2026-12-07
 
 ### Ajouté
