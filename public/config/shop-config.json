@@ -147,7 +147,7 @@
       "label": "Orange OR",
       "hex": "#d88b20",
       "previewHex": "#ffb347",
-      "available": true
+      "available": false
     },
     {
       "id": "terracotta-wine",
