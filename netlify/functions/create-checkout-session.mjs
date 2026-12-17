@@ -4,7 +4,12 @@ import {
   getEffectiveShippingPriceCents,
   readShopConfig,
 } from "./_shop-config.mjs";
+import { isRateLimited } from "./_rate-limit.mjs";
 import { getStore } from "@netlify/blobs";
+
+const MAX_REQUEST_BODY_CHARS = 256_000;
+const MAX_ITEM_PARAMS_CHARS = 16_000;
+const CHECKOUT_RATE_LIMIT = { scope: "checkout", limit: 10, windowSeconds: 600 };
 
 const DEFAULT_NETLIFY_ORIGIN = "https://vaso-shop.netlify.app";
 const DEFAULT_GITHUB_PAGES_ORIGIN = "https://mrklm.github.io";
@@ -27,8 +32,18 @@ function readEnv(name) {
   return process.env[name];
 }
 
-function parseJson(request) {
-  return request.json().catch(() => null);
+// Lit le corps en refusant les envois démesurés (null si trop gros ou illisible).
+async function parseJsonWithLimit(request) {
+  const rawBody = await request.text().catch(() => "");
+  if (rawBody.length > MAX_REQUEST_BODY_CHARS) {
+    return { tooLarge: true, payload: null };
+  }
+
+  try {
+    return { tooLarge: false, payload: JSON.parse(rawBody) };
+  } catch {
+    return { tooLarge: false, payload: null };
+  }
 }
 
 function normalizeMetadataValue(value, maxLength = 500) {
@@ -296,7 +311,7 @@ function buildProductionVaseFiles(orderReference, items) {
   });
 }
 
-async function persistPendingProductionOrder(orderReference, items) {
+async function persistPendingProductionOrder(orderReference, items, stripeSessionId) {
   const ordersStore = getStore("vaso-orders");
   const safeOrderRef = buildSafeOrderRef(orderReference);
   const createdAt = new Date().toISOString();
@@ -306,6 +321,7 @@ async function persistPendingProductionOrder(orderReference, items) {
     {
       schema: "vaso-pending-production-order-v1",
       orderRef: orderReference,
+      stripeSessionId,
       createdAt,
       cartItems: items,
       productionVaseFiles: buildProductionVaseFiles(orderReference, items),
@@ -409,12 +425,32 @@ function validatePayload(payload) {
     if (!item.params || typeof item.params !== "object") {
       return "Les paramètres de production du vase sont requis pour chaque vase du panier.";
     }
+
+    if (JSON.stringify(item.params).length > MAX_ITEM_PARAMS_CHARS) {
+      return "Les paramètres d'un vase du panier sont trop volumineux.";
+    }
   }
 
   return null;
 }
 
-export default async (request) => {
+// Annule une session Stripe qui ne pourra pas aboutir (commande non enregistrée de notre côté).
+async function expireStripeSession(stripeSecretKey, sessionId) {
+  try {
+    await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${stripeSecretKey}` },
+    });
+  } catch (error) {
+    console.error(
+      `[create-checkout-session] expiration de la session impossible ${
+        error instanceof Error ? error.message : "erreur inattendue"
+      }`,
+    );
+  }
+}
+
+export default async (request, context) => {
   const requestOrigin = new URL(request.url).origin;
   const origin = request.headers.get("origin");
   const corsHeaders = buildCorsHeaders(origin, requestOrigin);
@@ -448,7 +484,19 @@ export default async (request) => {
     );
   }
 
-  const payload = await parseJson(request);
+  if (await isRateLimited({ request, context, ...CHECKOUT_RATE_LIMIT })) {
+    return jsonResponse(
+      { error: "Trop de tentatives de paiement. Merci de patienter quelques minutes avant de réessayer." },
+      429,
+      corsHeaders,
+    );
+  }
+
+  const { tooLarge, payload } = await parseJsonWithLimit(request);
+  if (tooLarge) {
+    return jsonResponse({ error: "La commande envoyée est trop volumineuse." }, 413, corsHeaders);
+  }
+
   const validationError = validatePayload(payload);
   if (validationError) {
     return jsonResponse({ error: validationError }, 400, corsHeaders);
@@ -521,8 +569,6 @@ export default async (request) => {
   );
 
   try {
-    await persistPendingProductionOrder(orderReference, checkoutItems);
-
     const params = new URLSearchParams();
     params.set("mode", "payment");
     params.set("locale", "fr");
@@ -566,13 +612,26 @@ export default async (request) => {
       );
     }
 
+    // Enregistrée seulement une fois la session Stripe créée : une requête rejetée ne laisse rien.
+    try {
+      await persistPendingProductionOrder(orderReference, checkoutItems, stripePayload.id);
+    } catch (error) {
+      await expireStripeSession(stripeSecretKey, stripePayload.id);
+      throw error;
+    }
+
     return jsonResponse({ orderRef: orderReference, url: stripePayload.url }, 200, corsHeaders);
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Une erreur inattendue est survenue lors de la préparation du paiement.";
+    console.error(
+      `[create-checkout-session] préparation du paiement impossible ${
+        error instanceof Error ? error.message : "erreur inattendue"
+      }`,
+    );
 
-    return jsonResponse({ error: message }, 500, corsHeaders);
+    return jsonResponse(
+      { error: "Une erreur inattendue est survenue lors de la préparation du paiement. Merci de réessayer." },
+      500,
+      corsHeaders,
+    );
   }
 };

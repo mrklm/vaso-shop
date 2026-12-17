@@ -7,6 +7,7 @@ import {
   jsonResponse,
   readEnv,
 } from "./_withdrawals.mjs";
+import { isRateLimited } from "./_rate-limit.mjs";
 
 const ALLOWED_ORIGINS = [
   "https://vaso-shop.netlify.app",
@@ -15,6 +16,15 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:5173",
 ];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_REQUEST_BODY_CHARS = 16_000;
+const WITHDRAWAL_RATE_LIMIT = { scope: "withdrawal", limit: 5, windowSeconds: 3600 };
+
+function buildSafeOrderRef(orderReference) {
+  return `${orderReference ?? ""}`
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 function buildAllowedOrigins(requestOrigin) {
   const allowedOrigins = new Set(ALLOWED_ORIGINS);
@@ -82,22 +92,22 @@ function validateWithdrawal(withdrawal) {
 
 // Rapproche la déclaration d'une commande enregistrée, pour l'atelier uniquement :
 // le résultat n'est jamais renvoyé au visiteur afin de ne pas révéler l'existence d'une commande.
+// Seule la référence exacte est cherchée, d'après le nom des fichiers : aucune commande n'est relue en entier.
 async function findMatchingOrderRef(store, withdrawal) {
+  const safeOrderRef = buildSafeOrderRef(withdrawal.orderRef.toUpperCase());
+  if (!safeOrderRef) {
+    return null;
+  }
+
   try {
     const { blobs } = await store.list({ prefix: "orders/" });
-    const wantedRef = withdrawal.orderRef.toUpperCase();
-    for (const blob of blobs) {
-      const order = await store.get(blob.key, { type: "json" });
-      if (!order || typeof order !== "object") {
-        continue;
-      }
-
-      const orderRef = `${order.orderRef ?? ""}`.toUpperCase();
-      const orderEmail = `${order.customerEmail ?? ""}`.toLowerCase();
-      if ((wantedRef && orderRef === wantedRef) || (!wantedRef && orderEmail === withdrawal.orderEmail)) {
-        return order.orderRef;
-      }
+    const matchingBlob = blobs.find((blob) => blob.key.endsWith(`-${safeOrderRef}.json`));
+    if (!matchingBlob) {
+      return null;
     }
+
+    const order = await store.get(matchingBlob.key, { type: "json" });
+    return order && typeof order === "object" ? (order.orderRef ?? null) : null;
   } catch (error) {
     console.error(
       `[submit-withdrawal] recherche de commande impossible ${
@@ -137,7 +147,7 @@ async function notifyDiscord(withdrawal, declarationText) {
   }
 }
 
-export default async (request) => {
+export default async (request, context) => {
   const requestOrigin = new URL(request.url).origin;
   const origin = request.headers.get("origin");
   const allowedOrigins = buildAllowedOrigins(requestOrigin);
@@ -155,7 +165,27 @@ export default async (request) => {
     return jsonResponse({ error: "Origine non autorisée." }, 403, corsHeaders);
   }
 
-  const payload = await request.json().catch(() => null);
+  if (await isRateLimited({ request, context, ...WITHDRAWAL_RATE_LIMIT })) {
+    return jsonResponse(
+      {
+        error:
+          "Trop de déclarations envoyées depuis cette connexion. Merci de réessayer plus tard ou d'écrire à ateliervaso@gmail.com.",
+      },
+      429,
+      corsHeaders,
+    );
+  }
+
+  const rawBody = await request.text().catch(() => "");
+  let payload = null;
+  if (rawBody.length <= MAX_REQUEST_BODY_CHARS) {
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      payload = null;
+    }
+  }
+
   if (!payload || typeof payload !== "object") {
     return jsonResponse({ error: "La déclaration n'a pas pu être lue." }, 400, corsHeaders);
   }

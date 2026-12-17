@@ -7,6 +7,18 @@ et ce projet suit un versioning de type **SemVer**.
 
 ---
 
+## [1.1.155] - 2026-12-17
+
+### Sécurité
+- Paiement : la commande en attente n'est enregistrée qu'après la création de la session Stripe ; en cas d'échec d'enregistrement, la session est annulée.
+- Paiement : taille des envois limitée (256 Ko par requête, 16 Ko de paramètres par vase) et 10 tentatives par adresse IP toutes les 10 minutes.
+- Rétractation : 5 déclarations par adresse IP et par heure, envois de plus de 16 Ko refusés ; rapprochement par référence exacte uniquement, sans relire toutes les commandes.
+- Webhook : plus aucune donnée personnelle (nom, e-mail, adresse, téléphone) dans les journaux Netlify.
+- Webhook : la commande en attente est effacée une fois payée, expirée ou en échec ; celles abandonnées depuis plus de 30 jours sont nettoyées.
+- Paiement : les erreurs inattendues renvoient un message générique au lieu du détail technique.
+- VASO-Admin : mot de passe haché avec sel (PBKDF2, 600 000 itérations), ancien format converti à la connexion suivante ; fichier de réglages écrit en droits 600.
+- Dépendances de production mises à jour : `npm audit --omit=dev` ne signale plus aucune faille.
+
 ## [1.1.154] - 2026-12-07
 
 ### Corrigé

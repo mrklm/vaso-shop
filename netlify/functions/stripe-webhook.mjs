@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
 
 const DEFAULT_TOLERANCE_SECONDS = 300;
+const PENDING_PRODUCTION_PREFIX = "pending-production/";
+// 30 jours : couvre le délai d'un prélèvement SEPA (jusqu'à 14 jours) avec une bonne marge.
+const PENDING_PRODUCTION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const PENDING_CLEANUP_BATCH = 50;
 
 function readEnv(name) {
   if (globalThis.Netlify?.env?.get) {
@@ -121,6 +125,55 @@ function buildSafeOrderRef(orderReference) {
   );
 }
 
+function getPendingProductionKey(orderReference) {
+  return `${PENDING_PRODUCTION_PREFIX}${buildSafeOrderRef(orderReference)}.json`;
+}
+
+async function deletePendingProductionOrder(orderReference) {
+  if (!orderReference) {
+    return;
+  }
+
+  try {
+    await getStore("vaso-orders").delete(getPendingProductionKey(orderReference));
+  } catch (error) {
+    console.error(
+      `[stripe-webhook] pending production delete failed ${
+        error instanceof Error ? error.message : "unexpected error"
+      }`,
+    );
+  }
+}
+
+// Efface les commandes en attente abandonnées depuis plus de 30 jours (paiement jamais finalisé).
+async function cleanupStalePendingProductionOrders() {
+  try {
+    const ordersStore = getStore("vaso-orders");
+    const { blobs } = await ordersStore.list({ prefix: PENDING_PRODUCTION_PREFIX });
+    const now = Date.now();
+    let deletedCount = 0;
+
+    for (const blob of blobs.slice(0, PENDING_CLEANUP_BATCH)) {
+      const entry = await ordersStore.getMetadata(blob.key);
+      const createdAt = Date.parse(entry?.metadata?.createdAt ?? "");
+      if (!Number.isFinite(createdAt) || now - createdAt > PENDING_PRODUCTION_MAX_AGE_MS) {
+        await ordersStore.delete(blob.key);
+        deletedCount += 1;
+      }
+    }
+
+    if (deletedCount > 0) {
+      console.info(`[stripe-webhook] ${deletedCount} commande(s) en attente abandonnée(s) effacée(s)`);
+    }
+  } catch (error) {
+    console.error(
+      `[stripe-webhook] pending production cleanup failed ${
+        error instanceof Error ? error.message : "unexpected error"
+      }`,
+    );
+  }
+}
+
 async function readPendingProductionOrder(orderReference) {
   if (!orderReference) {
     return null;
@@ -128,7 +181,7 @@ async function readPendingProductionOrder(orderReference) {
 
   try {
     const ordersStore = getStore("vaso-orders");
-    return await ordersStore.get(`pending-production/${buildSafeOrderRef(orderReference)}.json`, {
+    return await ordersStore.get(getPendingProductionKey(orderReference), {
       type: "json",
     });
   } catch (error) {
@@ -214,6 +267,19 @@ function normalizeCheckoutSession(session) {
     stripeCustomerId: session.customer ?? null,
     stripePaymentIntentId:
       typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null,
+  };
+}
+
+// Résumé sans données personnelles (ni nom, ni e-mail, ni adresse, ni téléphone) pour les journaux Netlify.
+function buildOrderLogSummary(order) {
+  return {
+    orderRef: order?.orderRef ?? null,
+    itemCount: order?.itemCount ?? null,
+    amountTotal: order?.amountTotal ?? null,
+    currency: order?.currency ?? null,
+    checkoutStatus: order?.checkoutStatus ?? null,
+    paymentStatus: order?.paymentStatus ?? null,
+    productionDataAvailable: order?.productionDataAvailable ?? null,
   };
 }
 
@@ -452,7 +518,7 @@ async function recordPaidOrder(session, event) {
   const order = normalizeOrderRecord(mergeProductionData(baseOrder, pendingProductionOrder), event);
   logWebhookEvent(event.type, {
     ...buildGenericEventSummary(event),
-    order,
+    order: buildOrderLogSummary(order),
   });
   await persistOrder(order);
   await ordersStore.setJSON(processedKey, {
@@ -460,6 +526,8 @@ async function recordPaidOrder(session, event) {
     stripeEventId: event?.id ?? null,
     processedAt: new Date().toISOString(),
   });
+  // Les données de production sont désormais copiées dans la commande : la version en attente est inutile.
+  await deletePendingProductionOrder(order.orderRef);
 
   try {
     await sendDiscordNotification(order);
@@ -482,12 +550,13 @@ async function handleStripeEvent(event) {
         // la réception de checkout.session.async_payment_succeeded.
         logWebhookEvent(`${event.type} awaiting payment`, {
           ...buildGenericEventSummary(event),
-          order: normalizeCheckoutSession(session),
+          order: buildOrderLogSummary(normalizeCheckoutSession(session)),
         });
         break;
       }
 
       await recordPaidOrder(session, event);
+      await cleanupStalePendingProductionOrders();
       break;
     }
 
@@ -499,16 +568,19 @@ async function handleStripeEvent(event) {
     case "checkout.session.async_payment_failed": {
       logWebhookEvent(event.type, {
         ...buildGenericEventSummary(event),
-        order: normalizeCheckoutSession(session),
+        order: buildOrderLogSummary(normalizeCheckoutSession(session)),
       });
+      await deletePendingProductionOrder(session?.metadata?.order_ref ?? session?.client_reference_id);
       break;
     }
 
     case "checkout.session.expired": {
       logWebhookEvent(event.type, {
         ...buildGenericEventSummary(event),
-        order: normalizeCheckoutSession(session),
+        order: buildOrderLogSummary(normalizeCheckoutSession(session)),
       });
+      await deletePendingProductionOrder(session?.metadata?.order_ref ?? session?.client_reference_id);
+      await cleanupStalePendingProductionOrders();
       break;
     }
 

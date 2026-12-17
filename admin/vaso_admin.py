@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import hashlib
+import hmac
+import secrets
 import webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -30,6 +32,7 @@ except ImportError:  # pragma: no cover - fallback runtime only
     ImageTk = None
 
 
+PASSWORD_HASH_ITERATIONS = 600_000
 CONFIG_RELATIVE_PATH = Path("public") / "config" / "shop-config.json"
 
 
@@ -331,7 +334,30 @@ class VasoAdminApp(tk.Tk):
             return json.load(handle)
 
     def hash_admin_access_password(self, password: str) -> str:
-        return hashlib.sha256(password.encode("utf-8")).hexdigest()
+        # Empreinte salée et lente (PBKDF2) : un simple SHA-256 se retrouve trop vite par force brute.
+        salt = secrets.token_bytes(16)
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PASSWORD_HASH_ITERATIONS)
+        return f"pbkdf2_sha256${PASSWORD_HASH_ITERATIONS}${salt.hex()}${digest.hex()}"
+
+    def verify_admin_access_password(self, password: str) -> bool:
+        stored_hash = self.admin_access_password_hash
+        if stored_hash.startswith("pbkdf2_sha256$"):
+            try:
+                _, iterations, salt_hex, digest_hex = stored_hash.split("$", 3)
+                digest = hashlib.pbkdf2_hmac(
+                    "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations)
+                )
+            except ValueError:
+                return False
+            return hmac.compare_digest(digest.hex(), digest_hex)
+
+        # Ancien format (SHA-256 sans sel) : accepté une dernière fois puis converti.
+        legacy_digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+        if not hmac.compare_digest(legacy_digest, stored_hash):
+            return False
+        self.admin_access_password_hash = self.hash_admin_access_password(password)
+        self.save_settings()
+        return True
 
     def prompt_new_admin_access_password(self) -> bool:
         password = simpledialog.askstring(
@@ -379,7 +405,7 @@ class VasoAdminApp(tk.Tk):
                 self.destroy()
                 return
 
-            if self.hash_admin_access_password(password.strip()) == self.admin_access_password_hash:
+            if self.verify_admin_access_password(password.strip()):
                 self.deiconify()
                 self.lift()
                 return
@@ -406,7 +432,10 @@ class VasoAdminApp(tk.Tk):
 
     def save_settings(self) -> None:
         ADMIN_SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with ADMIN_SETTINGS_PATH.open("w", encoding="utf-8") as handle:
+        # Le fichier contient le jeton admin : lisible et modifiable par son seul propriétaire (600).
+        file_descriptor = os.open(ADMIN_SETTINGS_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.chmod(ADMIN_SETTINGS_PATH, 0o600)
+        with os.fdopen(file_descriptor, "w", encoding="utf-8") as handle:
             json.dump(
                 {
                     "theme": self.theme_name_var.get(),
