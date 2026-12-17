@@ -362,7 +362,7 @@ class VasoAdminApp(tk.Tk):
     def prompt_new_admin_access_password(self) -> bool:
         password = simpledialog.askstring(
             "VASO-Admin",
-            "Crée le mot de passe local Vaso-admin :",
+            "Créez le mot de passe local Vaso-admin :",
             parent=self,
             show="*",
         )
@@ -376,7 +376,7 @@ class VasoAdminApp(tk.Tk):
 
         confirmation = simpledialog.askstring(
             "VASO-Admin",
-            "Confirme le mot de passe local Vaso-admin :",
+            "Confirmez le mot de passe local Vaso-admin :",
             parent=self,
             show="*",
         )
@@ -397,7 +397,7 @@ class VasoAdminApp(tk.Tk):
         for attempt_index in range(3):
             password = simpledialog.askstring(
                 "VASO-Admin",
-                "Renseigne le mot de passe Vaso-admin :",
+                "Renseignez le mot de passe Vaso-admin :",
                 parent=self,
                 show="*",
             )
@@ -2668,7 +2668,7 @@ class VasoAdminApp(tk.Tk):
         if push_process.returncode != 0:
             messagebox.showerror(
                 "VASO-Admin",
-                "Le commit local a bien ete cree, mais le push vers GitHub a echoue. Consulte le journal.",
+                "Le commit local a bien ete cree, mais le push vers GitHub a echoue. Consultez le journal.",
             )
             return
 
@@ -2749,7 +2749,7 @@ class VasoAdminApp(tk.Tk):
                     (
                         "Impossible de charger les commandes.\n"
                         "Le token admin a ete refuse par Netlify.\n"
-                        "Renseigne la valeur exacte de ADMIN_ORDERS_TOKEN."
+                        "Renseignez la valeur exacte de ADMIN_ORDERS_TOKEN."
                     ),
                 )
                 self.prompt_session_admin_token()
@@ -3672,7 +3672,7 @@ def select_packaged_repository() -> bool:
             repo = Path(selected)
             if (repo / "public/config/shop-config.json").is_file() and (repo / ".git").exists():
                 break
-            messagebox.showerror("VASO-Admin", "Choisis le dépôt vaso-shop contenant public/config/shop-config.json et .git.", parent=root)
+            messagebox.showerror("VASO-Admin", "Choisissez le dépôt vaso-shop contenant public/config/shop-config.json et .git.", parent=root)
         root.destroy()
     REPO_ROOT = repo.resolve()
     CONFIG_PATH = REPO_ROOT / "public/config/shop-config.json"

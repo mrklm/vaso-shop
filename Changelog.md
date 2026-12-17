@@ -19,6 +19,9 @@ et ce projet suit un versioning de type **SemVer**.
 - VASO-Admin : mot de passe haché avec sel (PBKDF2, 600 000 itérations), ancien format converti à la connexion suivante ; fichier de réglages écrit en droits 600.
 - Dépendances de production mises à jour : `npm audit --omit=dev` ne signale plus aucune faille.
 
+### Modifié
+- VASO-Admin : les messages vouvoient l'utilisateur (mot de passe, token refusé, échec du push, choix du dépôt).
+
 ## [1.1.154] - 2026-12-07
 
 ### Corrigé
